@@ -25,8 +25,7 @@ void SystemClock_Config(void) {
 
   /** Initializes the CPU, AHB and APB buses clocks
    */
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK |
-                                RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
@@ -40,6 +39,27 @@ void SystemClock_Config(void) {
 void MyInit(void) {
   HAL_Init();
   SystemClock_Config();
+}
+
+void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
+  GPIO_InitTypeDef GPIO_InitStruct = {
+      .Pin = Pin,
+      .Mode = GPIO_MODE_OUTPUT_PP,
+      .Pull = GPIO_NOPULL,
+      .Speed = GPIO_SPEED_FREQ_LOW,
+  };
+  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+  HAL_GPIO_WritePin(GPIOx, Pin, GPIO_PIN_RESET);
+}
+
+void INPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
+  GPIO_InitTypeDef GPIO_InitStruct = {
+      .Pin = Pin,
+      .Mode = GPIO_MODE_INPUT,
+      .Pull = GPIO_NOPULL,
+      .Speed = GPIO_SPEED_FREQ_LOW,
+  };
+  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
 }
 
 #ifdef USE_FULL_ASSERT
