@@ -186,6 +186,8 @@ void SSD1306_ClearLine(SSD1306* self, uint8_t Line) {
     SSD1306_SetPAM(self);
     SSD1306_SetCursor(self, Page, 0);
   })
+  self->Line = Line;
+  self->Column = 0;
 }
 
 void SSD1306_PrintChar(SSD1306* self, char Char) {
@@ -301,7 +303,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
             self->PrintChar(self, '0');
           } else {
             for (int i = size - 1; i >= 0; --i) {
-              self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'a');
+              self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'a' - 10);
             }
           }
           break;
@@ -316,7 +318,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
             self->PrintChar(self, '0');
           } else {
             for (int i = size - 1; i >= 0; --i) {
-              self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'A');
+              self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'A' - 10);
             }
           }
           break;

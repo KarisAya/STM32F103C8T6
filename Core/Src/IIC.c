@@ -89,8 +89,8 @@ static void IIC_Device_WriteOnly(IIC_Device *self, uint8_t *bytes, uint8_t size)
   self->Stop(self);
 }
 
-static void IIC_Device_Delay(int16_t count) {
-  while (--count >= 0) {
+static void IIC_Device_Delay(int16_t us) {
+  while (--us >= 0) {
     __NOP();
   }
 }
