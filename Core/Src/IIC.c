@@ -1,98 +1,82 @@
-#include "stm32f1xx_hal.h"
+#include "IIC.h"
 
-typedef struct IIC_Device {
-  GPIO_TypeDef *SCL_Port;
-  uint16_t SCL_Pin;
-  GPIO_TypeDef *SDA_Port;
-  uint16_t SDA_Pin;
-  int16_t delay;
-  void (*Start)(struct IIC_Device *self);
-  void (*Stop)(struct IIC_Device *self);
-  uint8_t (*SendByte)(struct IIC_Device *self, uint8_t byte);
-  void (*Write)(struct IIC_Device *self, uint8_t *bytes, uint8_t length);
-  void (*SendByteOnly)(struct IIC_Device *self, uint8_t byte);
-  void (*WriteOnly)(struct IIC_Device *self, uint8_t *bytes, uint8_t length);
-  void (*IIC_DELAY)(int16_t us);
-} IIC_Device;
-
-static inline void IIC_Device_Start(IIC_Device *self) {
+static inline uint8_t IIC_Device_Start(IIC_Device *self) {
   HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, GPIO_PIN_RESET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_RESET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
+  return 1;
 }
 
-static inline void IIC_Device_Stop(IIC_Device *self) {
+static inline uint8_t IIC_Device_Stop(IIC_Device *self) {
   HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, GPIO_PIN_RESET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
+  return 0;
 }
 
 static uint8_t IIC_Device_SendByte(IIC_Device *self, uint8_t byte) {
   for (uint8_t mask = 0x80; mask != 0x00; mask >>= 1) {
     HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, !!(byte & mask));
-    self->IIC_DELAY(self->delay);
+    self->IIC_Delay(self->delay);
     HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_SET);
-    self->IIC_DELAY(self->delay);
+    self->IIC_Delay(self->delay);
     HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_RESET);
-    self->IIC_DELAY(self->delay);
+    self->IIC_Delay(self->delay);
   }
   HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   uint8_t ack = (uint8_t)HAL_GPIO_ReadPin(self->SDA_Port, self->SDA_Pin);
   HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_RESET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   return ack;
 }
 
 static void IIC_Device_Write(IIC_Device *self, uint8_t *bytes, uint8_t size) {
-  self->Start(self);
-  for (uint8_t i = 0; i < size; i++) {
-    if (self->SendByte(self, bytes[i])) {
-      break;
+  IIC_Session(self) {
+    for (uint8_t i = 0; i < size; i++) {
+      if (self->SendByte(self, bytes[i])) {
+        break;
+      }
     }
   }
-  self->Stop(self);
 }
 
 static void IIC_Device_SendByteOnly(IIC_Device *self, uint8_t byte) {
   for (uint8_t mask = 0x80; mask != 0x00; mask >>= 1) {
     HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, !!(byte & mask));
-    self->IIC_DELAY(self->delay);
+    self->IIC_Delay(self->delay);
     HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_SET);
-    self->IIC_DELAY(self->delay);
+    self->IIC_Delay(self->delay);
     HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_RESET);
-    self->IIC_DELAY(self->delay);
+    self->IIC_Delay(self->delay);
   }
   HAL_GPIO_WritePin(self->SDA_Port, self->SDA_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_SET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
   HAL_GPIO_WritePin(self->SCL_Port, self->SCL_Pin, GPIO_PIN_RESET);
-  self->IIC_DELAY(self->delay);
+  self->IIC_Delay(self->delay);
 }
 
 static void IIC_Device_WriteOnly(IIC_Device *self, uint8_t *bytes, uint8_t size) {
-  self->Start(self);
-  for (uint8_t i = 0; i < size; i++) {
-    self->SendByteOnly(self, bytes[i]);
+  IIC_Session(self) {
+    for (uint8_t i = 0; i < size; i++) {
+      self->SendByteOnly(self, bytes[i]);
+    }
   }
-  self->Stop(self);
 }
 
-static void IIC_Device_Delay(int16_t us) {
-  while (--us >= 0) {
-    __NOP();
-  }
+static void IIC_Device_Delay(int16_t loop) {
 }
 
 void IIC_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
@@ -124,6 +108,6 @@ IIC_Device IIC_Device_Init(GPIO_TypeDef *SCL_Port, uint16_t SCL_Pin, GPIO_TypeDe
                      .Write = IIC_Device_Write,
                      .SendByteOnly = IIC_Device_SendByteOnly,
                      .WriteOnly = IIC_Device_WriteOnly,
-                     .IIC_DELAY = IIC_Device_Delay};
+                     .IIC_Delay = IIC_Device_Delay};
   return self;
 }
