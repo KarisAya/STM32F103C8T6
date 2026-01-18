@@ -2,6 +2,7 @@
 
 #include <stdarg.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "IIC.h"
 
@@ -105,54 +106,18 @@ const uint8_t OLED_F8x16[][16] = {
   {0x00, 0x06, 0x01, 0x01, 0x02, 0x02, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, //|~|94
 };
 // clang-format on
-
-static inline void SSD1306_WriteCommand(SSD1306* self) {
-  self->i2c.SendByteOnly(&self->i2c, 0x78);
-  self->i2c.SendByteOnly(&self->i2c, 0x00);
+const static inline uint8_t* SSD1306_SetHAM(SSD1306* self, uint8_t pageFrom, uint8_t pageTo, uint8_t colFrom, uint8_t colTo) {
+  uint8_t codes[] = {0x00, 0x20, 0x00, 0x21, colFrom, colTo, 0x22, pageFrom, pageTo};
 }
-
-static inline void SSD1306_WriteData(SSD1306* self) {
-  self->i2c.SendByteOnly(&self->i2c, 0x78);
-  self->i2c.SendByteOnly(&self->i2c, 0x40);
-}
-static inline void SSD1306_SetHAM(SSD1306* self, uint8_t pageFrom, uint8_t pageTo, uint8_t colFrom, uint8_t colTo) {
-  self->i2c.SendByteOnly(&self->i2c, 0x20);
-  self->i2c.SendByteOnly(&self->i2c, 0x00);
-  self->i2c.SendByteOnly(&self->i2c, 0x21);
-  self->i2c.SendByteOnly(&self->i2c, colFrom);
-  self->i2c.SendByteOnly(&self->i2c, colTo);
-  self->i2c.SendByteOnly(&self->i2c, 0x22);
-  self->i2c.SendByteOnly(&self->i2c, pageFrom);
-  self->i2c.SendByteOnly(&self->i2c, pageTo);
-}
-// static inline void SSD1306_SetPAM(SSD1306* self) {
-//   self->i2c.SendByteOnly(&self->i2c, 0x20);
-//   self->i2c.SendByteOnly(&self->i2c, 0x02);
-// }
-
-// static inline void SSD1306_SetCursor(SSD1306* self, uint8_t Page, uint8_t Column) {
-//   self->i2c.SendByteOnly(&self->i2c, 0xB0 | Page);
-//   self->i2c.SendByteOnly(&self->i2c, 0x10 | ((Column & 0xF0) >> 4));
-//   self->i2c.SendByteOnly(&self->i2c, 0x00 | (Column & 0x0F));
-// }
-
 void SSD1306_Clear(SSD1306* self) {
   IIC_Device* i2c = &self->i2c;
-  IIC_Session(i2c) {
-    SSD1306_WriteCommand(self);
-    SSD1306_SetHAM(self, 0, 7, 0, 127);
+  uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, 0, 7};
+  i2c->Write(i2c, buffer, sizeof(buffer));
+  uint8_t line[129] = {0};
+  line[0] = 0x40;
+  for (int i = 0; i < 8; ++i) {
+    i2c->Write(i2c, line, sizeof(line));
   }
-  IIC_Session(i2c) {
-    SSD1306_WriteData(self);
-    for (uint16_t i = 0; i < (8 * 128); ++i) {
-      i2c->SendByteOnly(&self->i2c, 0x00);
-    }
-  }
-  // IIC_Session(i2c) {
-  //   SSD1306_WriteCommand(self);
-  //   SSD1306_SetPAM(self);
-  //   SSD1306_SetCursor(self, 0, 0);
-  // }
   self->Line = 0;
   self->Column = 0;
 }
@@ -160,21 +125,13 @@ void SSD1306_Clear(SSD1306* self) {
 void SSD1306_ClearLine(SSD1306* self, uint8_t Line) {
   uint8_t page = Line * 2;
   IIC_Device* i2c = &self->i2c;
-  IIC_Session(i2c) {
-    SSD1306_WriteCommand(self);
-    SSD1306_SetHAM(self, page, page + 1, 0, 127);
+  uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, page, page + 1};
+  i2c->Write(i2c, buffer, sizeof(buffer));
+  uint8_t line[129] = {0};
+  line[0] = 0x40;
+  for (int i = 0; i < 8; ++i) {
+    i2c->Write(i2c, line, sizeof(line));
   }
-  IIC_Session(i2c) {
-    SSD1306_WriteData(self);
-    for (uint16_t i = 0; i < (2 * 128); ++i) {
-      i2c->SendByteOnly(&self->i2c, 0x00);
-    }
-  }
-  // IIC_Session(i2c) {
-  //   SSD1306_WriteCommand(self);
-  //   SSD1306_SetPAM(self);
-  //   SSD1306_SetCursor(self, Page, 0);
-  // }
   self->Line = Line;
   self->Column = 0;
 }
@@ -191,15 +148,12 @@ void SSD1306_Backspace(SSD1306* self, uint8_t Column) {
   uint8_t colFrom = self->Column * 8;
   uint8_t colTo = colFrom + Column * 8 + 7;
   uint8_t size = (colTo - colFrom) * 2;
-  IIC_Session(i2c) {
-    SSD1306_WriteCommand(self);
-    SSD1306_SetHAM(self, page, page + 1, colFrom, colTo);
-  }
-  IIC_Session(i2c) {
-    SSD1306_WriteData(self);
-    for (uint16_t i = 0; i < size; ++i) {
-      i2c->SendByteOnly(&self->i2c, 0x00);
-    }
+  uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, colFrom, colTo, 0x22, page, page + 1};
+  i2c->Write(i2c, buffer, sizeof(buffer));
+  uint8_t line[129] = {0};
+  line[0] = 0x40;
+  for (int i = 0; i < size; ++i) {
+    i2c->Write(i2c, line, sizeof(line));
   }
 }
 
@@ -232,18 +186,13 @@ void SSD1306_PrintChar(SSD1306* self, char Char) {
   }
   uint8_t Page = self->Line * 2;
   uint8_t size = self->Column * 8;
-  // 显示上半部分内容
   IIC_Device* i2c = &self->i2c;
-  IIC_Session(i2c) {
-    SSD1306_WriteCommand(self);
-    SSD1306_SetHAM(self, Page, Page + 1, size, size + 7);
-  }
-  IIC_Session(i2c) {
-    SSD1306_WriteData(self);
-    for (uint8_t i = 0; i < 16; ++i) {
-      self->i2c.SendByteOnly(&self->i2c, OLED_F8x16[ord][i]);
-    }
-  }
+  uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, size, size + 7, 0x22, Page, Page + 1};
+  self->i2c.Write(i2c, buffer, sizeof(buffer));
+  uint8_t data[17];
+  data[0] = 0x40;
+  memcpy(&data[1], OLED_F8x16[ord], 16);
+  self->i2c.Write(i2c, data, 17);
   ++self->Column;
 }
 
@@ -341,6 +290,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
 }
 SSD1306 SSD1306_Init(IIC_Device i2c) {
   HAL_Delay(100);
+  i2c.address = 0x78;
   struct SSD1306 device = {
       .i2c = i2c,
       .Line = 0,
@@ -352,7 +302,6 @@ SSD1306 SSD1306_Init(IIC_Device i2c) {
       .PrintFormat = SSD1306_PrintFormat,
   };
   uint8_t init_buf[] = {
-      0x78,  // 从设备地址
       0x00,
       0xAE,  // 关闭显示
       0xD5,  // 设置显示时钟分频比/振荡器频率
@@ -378,7 +327,7 @@ SSD1306 SSD1306_Init(IIC_Device i2c) {
       0x14,
       0xAF,  // 开启显示
   };
-  device.i2c.WriteOnly(&device.i2c, init_buf, sizeof(init_buf));
+  device.i2c.Write(&device.i2c, init_buf, sizeof(init_buf));
   device.Clear(&device);
   return device;
 }
