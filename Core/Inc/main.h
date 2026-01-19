@@ -13,9 +13,9 @@ void SystemClock_Config(void);
 
 void MyInit(void);
 
-void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin);
+void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin);
 
-void INPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin);
+void INPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull);
 
 #ifdef __cplusplus
 }

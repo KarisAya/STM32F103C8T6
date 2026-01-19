@@ -14,7 +14,7 @@ typedef struct SSD1306 {
 
   void (*Clear)(struct SSD1306* self);
   void (*ClearLine)(struct SSD1306* self, uint8_t Line);
-  void (*Backspace)(struct SSD1306* self, uint8_t Column);
+  void (*Backspace)(struct SSD1306* self, uint8_t n);
   void (*PrintChar)(struct SSD1306* self, char Char);
   void (*PrintFormat)(struct SSD1306* self, char* String, ...);
 } SSD1306;

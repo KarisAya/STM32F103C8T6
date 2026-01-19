@@ -1,7 +1,10 @@
 #include "main.h"
 
+#include <stdint.h>
+
 #include "I2C.h"
 #include "SSD1306.h"
+#include "stm32f1xx_hal_gpio.h"
 
 static inline void I2C_Hardware_GPIO_Init(void) {
   OUTPUT_PIN_Init(GPIOB, GPIO_PIN_4 | GPIO_PIN_5);
@@ -18,8 +21,7 @@ static inline void I2C_Software_GPIO_Init(void) {
 
 static inline void MX_GPIO_Init(void) {
   __HAL_RCC_GPIOB_CLK_ENABLE();
-  OUTPUT_PIN_Init(GPIOB, GPIO_PIN_1);
-  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET);
+  INPUT_PIN_Init(GPIOB, GPIO_PIN_1, GPIO_PULLDOWN);
 }
 
 #define HARDWARE_FLAG
@@ -64,13 +66,27 @@ int main(void) {
 #endif
   SSD1306 oled = SSD1306_Init(&device);
   // I2C_Test(&oled);
-  oled.PrintFormat(&oled, "%s%c%dC8T6\nFlag=", "STM32", 'F', 103);
-  uint32_t count = 0;
+  oled.PrintFormat(&oled, "%s%c%dC8T6", "STM32", 'F', 103);
+  oled.PrintFormat(&oled, "\nFlag = ");
+  int count = 0;
+  uint8_t new_col = 0;
+  uint8_t old_col = 0;
   while (1) {
     HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_1);
-    oled.PrintFormat(&oled, "%X", count++);
-    HAL_Delay(500);
-    oled.Backspace(&oled, oled.Column - 5);
-    oled.Column = 5;
+    oled.Column = 7;
+    oled.PrintFormat(&oled, "%X", count--);
+    old_col = new_col;
+    new_col = oled.Column;
+    if (old_col > new_col) {
+      oled.Column = old_col;
+      oled.Backspace(&oled, old_col - new_col);
+    }
+    // uint8_t temp = oled.Column;
+    // oled.ClearLine(&oled, 3);
+    // oled.PrintFormat(&oled, "%d,%d,%d", old_col, new_col, temp);
+    // oled.Line = 1;
+    // oled.Column = new_col;
+    count = count < 0x0D ? 0x12 : count;
+    HAL_Delay(1000);
   }
 }

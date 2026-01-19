@@ -64,7 +64,7 @@ void MyInit(void) {
   SystemClock_Config();
 }
 
-void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
+void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin,
       .Mode = GPIO_MODE_OUTPUT_PP,
@@ -74,11 +74,11 @@ void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
   HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
 }
 
-void INPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
+void INPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin,
       .Mode = GPIO_MODE_INPUT,
-      .Pull = GPIO_NOPULL,
+      .Pull = Pull,
       .Speed = GPIO_SPEED_FREQ_LOW,
   };
   HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);

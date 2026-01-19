@@ -133,17 +133,19 @@ void SSD1306_ClearLine(SSD1306* self, uint8_t Line) {
   self->Column = 0;
 }
 
-void SSD1306_Backspace(SSD1306* self, uint8_t Column) {
-  if (Column > self->Column) {
-    Column = self->Column;
+void SSD1306_Backspace(SSD1306* self, uint8_t n) {
+  if (n == 0) {
+    return;
+  } else if (n > self->Column) {
+    n = self->Column;
     self->Column = 0;
   } else {
-    self->Column -= Column;
+    self->Column -= n;
   }
   uint8_t page = self->Line * 2;
   I2C_Device* i2c = self->i2c;
   uint8_t colFrom = self->Column * 8;
-  uint8_t colTo = colFrom + Column * 8 + 7;
+  uint8_t colTo = colFrom + n * 8;
   uint8_t size = (colTo - colFrom) * 2;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, colFrom, colTo, 0x22, page, page + 1};
   i2c->Write(i2c, buffer, sizeof(buffer));
