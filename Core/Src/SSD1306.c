@@ -1,3 +1,4 @@
+
 #include "SSD1306.h"
 
 #include <stdarg.h>
@@ -106,14 +107,26 @@ const uint8_t OLED_F8x16[][16] = {
   {0x00, 0x06, 0x01, 0x01, 0x02, 0x02, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, //|~|94
 };
 // clang-format on
+
+void SSD1306_FullScreen(SSD1306* self) {
+  uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, 0, 7};
+  self->i2c->Write(self->i2c, buffer, sizeof(buffer));
+  uint8_t data[17];
+  data[0] = 0x40, memset(data + 1, 0xFF, 16);
+  for (int i = 0; i < 64; ++i) {
+    self->i2c->Write(self->i2c, data, 17);
+  }
+  self->Line = 3;
+  self->Column = 16;
+}
 void SSD1306_Clear(SSD1306* self) {
   I2C_Device* i2c = self->i2c;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, 0, 7};
   i2c->Write(i2c, buffer, sizeof(buffer));
-  uint8_t line[129] = {0};
-  line[0] = 0x40;
+  uint8_t data[129] = {0};
+  data[0] = 0x40;
   for (int i = 0; i < 8; ++i) {
-    i2c->Write(i2c, line, sizeof(line));
+    i2c->Write(i2c, data, sizeof(data));
   }
   self->Line = 0;
   self->Column = 0;
@@ -124,10 +137,10 @@ void SSD1306_ClearLine(SSD1306* self, uint8_t Line) {
   I2C_Device* i2c = self->i2c;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, page, page + 1};
   i2c->Write(i2c, buffer, sizeof(buffer));
-  uint8_t line[129] = {0};
-  line[0] = 0x40;
+  uint8_t data[129] = {0};
+  data[0] = 0x40;
   for (int i = 0; i < 2; ++i) {
-    i2c->Write(i2c, line, sizeof(line));
+    i2c->Write(i2c, data, sizeof(data));
   }
   self->Line = Line;
   self->Column = 0;
@@ -136,22 +149,33 @@ void SSD1306_ClearLine(SSD1306* self, uint8_t Line) {
 void SSD1306_Backspace(SSD1306* self, uint8_t n) {
   if (n == 0) {
     return;
-  } else if (n > self->Column) {
-    n = self->Column;
-    self->Column = 0;
-  } else {
-    self->Column -= n;
+  }
+  if (n >= self->Column + self->Line * 16) {
+    self->Clear(self);
+    return;
+  }
+  uint8_t Line = self->Line + 1;
+  for (uint8_t i = 0; i < Line; ++i) {
+    if (n < self->Column) {
+      self->Column -= n;
+      break;
+    } else {
+      n -= self->Column;
+      self->ClearLine(self, self->Line);
+      self->Column = 16;
+      --self->Line;
+    }
   }
   uint8_t page = self->Line * 2;
   I2C_Device* i2c = self->i2c;
   uint8_t colFrom = self->Column * 8;
-  uint8_t colTo = colFrom + n * 8;
+  uint8_t colTo = colFrom + n * 8 - 1;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, colFrom, colTo, 0x22, page, page + 1};
   i2c->Write(i2c, buffer, sizeof(buffer));
-  uint8_t line[17] = {0};
-  line[0] = 0x40;
-  for (int size = (colTo - colFrom) * 2; size > 0; size -= 16) {
-    i2c->Write(i2c, line, 1 + (size > 16 ? 16 : size));
+  uint8_t data[17] = {0};
+  data[0] = 0x40;
+  for (int size = (colTo - colFrom + 1) * 2; size > 0; size -= 16) {
+    i2c->Write(i2c, data, 1 + (size > 16 ? 16 : size));
   }
 }
 
@@ -288,12 +312,12 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
 }
 
 SSD1306 SSD1306_Init(I2C_Device* i2c) {
-  HAL_Delay(100);
   i2c->address = 0x78;
   struct SSD1306 device = {
       .i2c = i2c,
       .Line = 0,
       .Column = 0,
+      .FullScreen = SSD1306_FullScreen,
       .Clear = SSD1306_Clear,
       .ClearLine = SSD1306_ClearLine,
       .Backspace = SSD1306_Backspace,

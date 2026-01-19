@@ -1,9 +1,24 @@
+/**
+ ******************************************************************************
+ * @file    I2C.c
+ * @brief   I2C 设备封装
+ ******************************************************************************
+ * @attention
+ *
+ * MIT License
+ * Copyright (c) 2026 KarisAya
+ *
+ ******************************************************************************
+ */
+
 #include "I2C.h"
 
-#define I2C_SOFTWARE
-#define I2C_HARDWARE
+#include "main.h"
+#include "stm32f1xx_hal_gpio.h"
 
-#ifdef I2C_SOFTWARE
+/****************************** I2C Software 实现 ******************************/
+
+/// I2C Software 启动信号
 static inline void I2C_Software_Device_Start(I2C_Device *self) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_SET);
@@ -16,6 +31,7 @@ static inline void I2C_Software_Device_Start(I2C_Device *self) {
   handle->I2C_Delay(handle->delay);
 }
 
+/// I2C Software 停止信号
 static inline void I2C_Software_Device_Stop(I2C_Device *self) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_RESET);
@@ -26,6 +42,12 @@ static inline void I2C_Software_Device_Stop(I2C_Device *self) {
   handle->I2C_Delay(handle->delay);
 }
 
+/**
+ * @brief I2C Software 发送一个字节
+ *
+ * @param byte 发送的字节
+ * @return ATK信号 0 成功 1 失败
+ */
 static uint8_t I2C_Software_Device_SendByte(I2C_Device *self, uint8_t byte) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   for (uint8_t mask = 0x80; mask != 0x00; mask >>= 1) {
@@ -47,9 +69,15 @@ static uint8_t I2C_Software_Device_SendByte(I2C_Device *self, uint8_t byte) {
   return ack;
 }
 
-void I2C_Software_Device_Write(I2C_Device *self, uint8_t *bytes, uint8_t size) {
+/**
+ * @brief I2C Software 7位设备写入方法
+ *
+ * @param bytes 发送的字节数组指针
+ * @param size 发送的字节数
+ */
+void I2C_Software_7BIT_Device_Write(I2C_Device *self, uint8_t *bytes, int size) {
   I2C_Software_Device_Start(self);
-  I2C_Software_Device_SendByte(self, self->address);
+  I2C_Software_Device_SendByte(self, (uint8_t)self->address);
   for (uint8_t i = 0; i < size; i++) {
     if (I2C_Software_Device_SendByte(self, bytes[i])) {
       break;
@@ -58,6 +86,30 @@ void I2C_Software_Device_Write(I2C_Device *self, uint8_t *bytes, uint8_t size) {
   I2C_Software_Device_Stop(self);
 }
 
+/**
+ * @brief I2C Software 10位设备写入方法
+ *
+ * @param bytes 发送的字节数组指针
+ * @param size 发送的字节数
+ */
+void I2C_Software_10BIT_Device_Write(I2C_Device *self, uint8_t *bytes, int size) {
+  I2C_Software_Device_Start(self);
+  I2C_Software_Device_SendByte(self, (uint8_t)((self->address >> 7) & 0b00000110) + 0b11110000);
+  I2C_Software_Device_SendByte(self, (uint8_t)(self->address & 0b11111111));
+  for (uint8_t i = 0; i < size; i++) {
+    if (I2C_Software_Device_SendByte(self, bytes[i])) {
+      break;
+    }
+  }
+  I2C_Software_Device_Stop(self);
+}
+
+/**
+ * @brief I2C Software 接收一个字节
+ *
+ * @param ack 发送 ATK 确认信号 0:ACK 1:NACK
+ * @return 接受的字节
+ */
 static uint8_t I2C_Software_Device_ReceiveByte(I2C_Device *self, uint8_t ack) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   uint8_t byte = 0;
@@ -81,76 +133,124 @@ static uint8_t I2C_Software_Device_ReceiveByte(I2C_Device *self, uint8_t ack) {
   return byte;
 }
 
-void I2C_Software_Device_Read(I2C_Device *self, uint8_t *bytes, uint8_t size) {
+/**
+ * @brief I2C Software 7位设备读取方法
+ *
+ * @param bytes 接受的字节数组指针
+ * @param size 接受的字节数
+ */
+void I2C_Software_7BIT_Device_Read(I2C_Device *self, uint8_t *bytes, int size) {
   I2C_Software_Device_Start(self);
-  I2C_Software_Device_SendByte(self, self->address | 0x01);
-  --size;
-  for (uint8_t i = 0; i < size; i++) {
-    bytes[i] = I2C_Software_Device_ReceiveByte(self, GPIO_PIN_RESET);
+  if (!I2C_Software_Device_SendByte(self, self->address | 0x01)) {
+    --size;
+    for (uint8_t i = 0; i < size; i++) {
+      bytes[i] = I2C_Software_Device_ReceiveByte(self, GPIO_PIN_RESET);
+    }
+    bytes[size] = I2C_Software_Device_ReceiveByte(self, GPIO_PIN_SET);
   }
-  bytes[size] = I2C_Software_Device_ReceiveByte(self, GPIO_PIN_SET);
+  I2C_Software_Device_Stop(self);
+}
+
+/**
+ * @brief I2C Software 10位设备读取方法
+ *
+ * @param bytes 接受的字节数组指针
+ * @param size 接受的字节数
+ */
+void I2C_Software_10BIT_Device_Read(I2C_Device *self, uint8_t *bytes, int size) {
+  I2C_Software_Device_Start(self);
+  uint8_t addr = (uint8_t)((self->address >> 7) & 0b00000110) | 0b11110000;
+  if (!(I2C_Software_Device_SendByte(self, addr) || I2C_Software_Device_SendByte(self, (uint8_t)(self->address & 0b11111111)))) {
+    I2C_Software_Device_Start(self);
+    if (!I2C_Software_Device_SendByte(self, addr | 0x01)) {
+      --size;
+      for (uint8_t i = 0; i < size; i++) {
+        bytes[i] = I2C_Software_Device_ReceiveByte(self, GPIO_PIN_RESET);
+      }
+      bytes[size] = I2C_Software_Device_ReceiveByte(self, GPIO_PIN_SET);
+    }
+  }
   I2C_Software_Device_Stop(self);
 }
 
 void I2C_Software_Device_Delay(uint32_t delay) {
 }
-void I2C_Software_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
-  GPIO_InitTypeDef GPIO_InitStruct = {
-      .Pin = Pin,
-      .Mode = GPIO_MODE_OUTPUT_OD,
-      .Pull = GPIO_NOPULL,
-      .Speed = GPIO_SPEED_FREQ_HIGH,
-  };
-  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
-  HAL_GPIO_WritePin(GPIOx, Pin, GPIO_PIN_SET);
-}
+
+/**
+ * @brief 初始化 I2C Software 设备
+ *
+ * @param bytes 接受的字节数组指针
+ * @param size 接受的字节数
+ *
+ * @return I2C_Device 结构体
+ *
+ * @note 引脚设置为开漏输出
+ */
 
 I2C_Device I2C_Software_Init(I2C_Software_Handle *handle) {
   if (handle->SCL_Port == handle->SDA_Port) {
-    I2C_Software_PIN_Init(handle->SCL_Port, handle->SCL_Pin | handle->SDA_Pin);
+    OUTPUT_OD_PIN_Init(handle->SCL_Port, handle->SCL_Pin | handle->SDA_Pin, GPIO_NOPULL);
   } else {
-    I2C_Software_PIN_Init(handle->SCL_Port, handle->SCL_Pin);
-    I2C_Software_PIN_Init(handle->SDA_Port, handle->SDA_Pin);
+    OUTPUT_OD_PIN_Init(handle->SCL_Port, handle->SCL_Pin, GPIO_NOPULL);
+    OUTPUT_OD_PIN_Init(handle->SDA_Port, handle->SDA_Pin, GPIO_NOPULL);
   }
   if (handle->I2C_Delay == NULL) {
     handle->I2C_Delay = I2C_Software_Device_Delay;
   }
-  I2C_Device self = {
-      .handle = handle,
-      .Write = I2C_Software_Device_Write,
-      .Read = I2C_Software_Device_Read,
-  };
+  handle->ADDR_MODE = handle->ADDR_MODE == 10 ? 10 : 7;
+  I2C_Device self = {.handle = handle};
+  if (handle->ADDR_MODE == 10) {
+    self.Write = I2C_Software_10BIT_Device_Write;
+    self.Read = I2C_Software_10BIT_Device_Read;
+  } else {
+    self.Write = I2C_Software_7BIT_Device_Write;
+    self.Read = I2C_Software_7BIT_Device_Read;
+  }
+
   return self;
 }
 
-#endif
+/****************************** I2C Hardware 实现 ******************************/
 
-#ifdef I2C_HARDWARE
-void I2C_Hardware_Device_Write(I2C_Device *self, uint8_t *bytes, uint8_t size) {
+/**
+ * @brief I2C Hardware 设备写入方法
+ *
+ * @param bytes 发送的字节数组指针
+ * @param size 发送的字节数
+ */
+void I2C_Hardware_Device_Write(I2C_Device *self, uint8_t *bytes, int size) {
   I2C_Hardware_Handle *handle = (I2C_Hardware_Handle *)self->handle;
   HAL_I2C_Master_Transmit(handle->hi2c, self->address, bytes, size, handle->timeout);
 }
-void I2C_Hardware_Device_Read(I2C_Device *self, uint8_t *bytes, uint8_t size) {
+
+/**
+ * @brief I2C Hardware 设备读取方法
+ *
+ * @param bytes 接受字节数组指针
+ * @param size 接受的字节数
+ */
+void I2C_Hardware_Device_Read(I2C_Device *self, uint8_t *bytes, int size) {
   I2C_Hardware_Handle *handle = (I2C_Hardware_Handle *)self->handle;
   HAL_I2C_Master_Receive(handle->hi2c, self->address, bytes, size, handle->timeout);
 }
 
-void I2C_Hardware_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
-  GPIO_InitTypeDef GPIO_InitStruct = {
-      .Pin = Pin,
-      .Mode = GPIO_MODE_AF_OD,
-      .Pull = GPIO_NOPULL,
-      .Speed = GPIO_SPEED_FREQ_HIGH,
-  };
-  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+/**
+ * @brief I2C Hardware 设备写入方法
+ *
+ * @param bytes 发送的字节数组指针
+ * @param size 发送的字节数
+ */
+void I2C_Hardware_MemRead(I2C_Device *self, uint16_t mem_address, int mem_size, uint8_t *bytes, int size) {
+  I2C_Hardware_Handle *handle = (I2C_Hardware_Handle *)self->handle;
+  HAL_I2C_Mem_Read(handle->hi2c, self->address, mem_address, mem_size, bytes, size, handle->timeout);
 }
 
 I2C_Device I2C_Hardware_Init(I2C_Hardware_Handle *handle) {
   if (handle->SCL_Port == handle->SDA_Port) {
-    I2C_Hardware_PIN_Init(handle->SCL_Port, handle->SCL_Pin | handle->SDA_Pin);
+    AF_OD_PIN_Init(handle->SCL_Port, handle->SCL_Pin | handle->SDA_Pin, GPIO_NOPULL);
   } else {
-    I2C_Hardware_PIN_Init(handle->SCL_Port, handle->SCL_Pin);
-    I2C_Hardware_PIN_Init(handle->SDA_Port, handle->SDA_Pin);
+    AF_OD_PIN_Init(handle->SCL_Port, handle->SCL_Pin, GPIO_NOPULL);
+    AF_OD_PIN_Init(handle->SDA_Port, handle->SDA_Pin, GPIO_NOPULL);
   }
   I2C_Device self = {
       .handle = handle,
@@ -159,5 +259,3 @@ I2C_Device I2C_Hardware_Init(I2C_Hardware_Handle *handle) {
   };
   return self;
 }
-
-#endif

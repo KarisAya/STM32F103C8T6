@@ -3,4 +3,3 @@ BasedOnStyle: Google
 ColumnLimit: 130
 AllowShortFunctionsOnASingleLine: None
 ---
-
