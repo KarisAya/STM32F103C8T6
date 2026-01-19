@@ -5,10 +5,10 @@
 extern "C" {
 #endif
 
-#include "IIC.h"
+#include "I2C.h"
 
 typedef struct SSD1306 {
-  IIC_Device i2c;
+  I2C_Device i2c;
   uint8_t Line;
   uint8_t Column;
 
@@ -19,7 +19,7 @@ typedef struct SSD1306 {
   void (*PrintFormat)(struct SSD1306* self, char* String, ...);
 } SSD1306;
 
-SSD1306 SSD1306_Init(IIC_Device i2c);
+SSD1306 SSD1306_Init(I2C_Device i2c);
 
 #ifdef __cplusplus
 }

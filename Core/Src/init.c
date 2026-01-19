@@ -1,10 +1,33 @@
 #include "main.h"
 
+static void Loop_Delay(uint32_t loop) {
+  for (uint32_t i = 0; i < loop; ++i) {
+    for (uint32_t i = 0; i < 1200; ++i) {
+      __NOP();
+    }
+  }
+}
+
 void Error_Handler(void) {
   /* USER CODE BEGIN Error_Handler_Debug */
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
+  OUTPUT_PIN_Init(GPIOC, GPIO_PIN_13);
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
   while (1) {
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    Loop_Delay(1000);
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    Loop_Delay(500);
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    Loop_Delay(250);
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    Loop_Delay(250);
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    Loop_Delay(250);
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    Loop_Delay(1000);
   }
   /* USER CODE END Error_Handler_Debug */
 }
@@ -49,7 +72,6 @@ void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
       .Speed = GPIO_SPEED_FREQ_LOW,
   };
   HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
-  HAL_GPIO_WritePin(GPIOx, Pin, GPIO_PIN_RESET);
 }
 
 void INPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {
