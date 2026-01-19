@@ -128,11 +128,11 @@ I2C_Device I2C_Software_Init(I2C_Software_Handle *handle) {
 #ifdef I2C_HARDWARE
 void I2C_Hardware_Device_Write(I2C_Device *self, uint8_t *bytes, uint8_t size) {
   I2C_Hardware_Handle *handle = (I2C_Hardware_Handle *)self->handle;
-  HAL_I2C_Master_Transmit(handle->hi2c, (uint16_t)(self->address), bytes, size, handle->timeout);
+  HAL_I2C_Master_Transmit(&handle->hi2c, (uint16_t)(self->address), bytes, size, handle->timeout);
 }
 void I2C_Hardware_Device_Read(I2C_Device *self, uint8_t *bytes, uint8_t size) {
   I2C_Hardware_Handle *handle = (I2C_Hardware_Handle *)self->handle;
-  HAL_I2C_Master_Receive(handle->hi2c, (uint16_t)(self->address), bytes, size, handle->timeout);
+  HAL_I2C_Master_Receive(&handle->hi2c, (uint16_t)(self->address), bytes, size, handle->timeout);
 }
 
 void I2C_Hardware_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin) {

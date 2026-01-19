@@ -21,41 +21,45 @@ static inline void MX_GPIO_Init(void) {
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET);
 }
 
+#define HARDWARE_FLAG
+
 int main(void) {
   MyInit();
-  I2C_Device device;
-  uint8_t Flag = 1;
-  if (Flag) {
-    I2C_Hardware_GPIO_Init();
-    I2C_HandleTypeDef hi2c = {0};
-    hi2c.Instance = I2C1;
-    hi2c.Init.ClockSpeed = 100000;  // 通信频率：100kHz (标准模式)
-    hi2c.Init.DutyCycle = I2C_DUTYCYCLE_2;
-    hi2c.Init.OwnAddress1 = 0;  // 作为主机时，设为0
-    hi2c.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
-    hi2c.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
-    hi2c.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
-    hi2c.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
-    I2C_Hardware_Handle handle = {.hi2c = &hi2c};
-    handle.SCL_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6;
-    handle.SDA_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7;
-    handle.SCL_Port = GPIOB;
-    handle.SDA_Port = GPIOB;
-    device = I2C_Hardware_Init(&handle);
-    if (HAL_I2C_Init(handle.hi2c) != HAL_OK) {
-      Error_Handler();
-    }
-  } else {
-    I2C_Software_GPIO_Init();
-    I2C_Software_Handle handle = {
-        .SCL_Port = GPIOB,
-        .SCL_Pin = GPIO_PIN_12,
-        .SDA_Port = GPIOB,
-        .SDA_Pin = GPIO_PIN_13,
-    };
-    device = I2C_Software_Init(&handle);
-  }
   MX_GPIO_Init();
+
+  I2C_Device device;
+
+#ifdef HARDWARE_FLAG
+  I2C_Hardware_GPIO_Init();
+  I2C_HandleTypeDef hi2c = {0};
+  hi2c.Instance = I2C1;
+  hi2c.Init.ClockSpeed = 100000;  // 通信频率：100kHz (标准模式)
+  hi2c.Init.DutyCycle = I2C_DUTYCYCLE_2;
+  hi2c.Init.OwnAddress1 = 0;  // 作为主机时，设为0
+  hi2c.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+  hi2c.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+  hi2c.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+  hi2c.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+  I2C_Hardware_Handle handle = {.hi2c = hi2c};
+  handle.SCL_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6;
+  handle.SDA_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7;
+  handle.SCL_Port = GPIOB;
+  handle.SDA_Port = GPIOB;
+  device = I2C_Hardware_Init(&handle);
+  if (HAL_I2C_Init(&handle.hi2c) != HAL_OK) {
+    Error_Handler();
+  }
+#else
+  I2C_Software_GPIO_Init();
+  I2C_Software_Handle handle = {
+      .SCL_Port = GPIOB,
+      .SCL_Pin = GPIO_PIN_12,
+      .SDA_Port = GPIOB,
+      .SDA_Pin = GPIO_PIN_13,
+  };
+  device = I2C_Software_Init(&handle);
+#endif
+
   SSD1306 oled = SSD1306_Init(device);
   oled.PrintFormat(&oled, "%s%c%dC8T6\nFlag=", "STM32", 'F', 103);
   uint32_t count = 0;
