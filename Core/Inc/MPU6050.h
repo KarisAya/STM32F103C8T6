@@ -8,7 +8,7 @@ extern "C" {
 #include "I2C.h"
 
 typedef struct MPU6050 {
-  I2C_Device i2c;
+  I2C_Device *i2c;
   GPIO_TypeDef *AD0_Port;
   uint16_t AD0_Pin;
   uint16_t Address;
@@ -16,7 +16,7 @@ typedef struct MPU6050 {
 
 } MPU6050;
 
-MPU6050 MPU6050_Init(I2C_Device i2c);
+MPU6050 MPU6050_Init(I2C_Device *i2c);
 
 #ifdef __cplusplus
 }

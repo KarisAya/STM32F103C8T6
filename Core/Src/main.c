@@ -4,11 +4,12 @@
 #include "SSD1306.h"
 
 static inline void I2C_Hardware_GPIO_Init(void) {
-  __HAL_RCC_GPIOB_CLK_ENABLE();
-  __HAL_RCC_I2C1_CLK_ENABLE();
   OUTPUT_PIN_Init(GPIOB, GPIO_PIN_4 | GPIO_PIN_5);
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_SET);
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RESET);
+  HAL_Delay(500);  // 等待电压稳定
+  __HAL_RCC_I2C1_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
 }
 
 static inline void I2C_Software_GPIO_Init(void) {
@@ -22,7 +23,6 @@ static inline void MX_GPIO_Init(void) {
 }
 
 #define HARDWARE_FLAG
-
 int main(void) {
   MyInit();
   MX_GPIO_Init();
@@ -33,20 +33,23 @@ int main(void) {
   I2C_Hardware_GPIO_Init();
   I2C_HandleTypeDef hi2c = {0};
   hi2c.Instance = I2C1;
-  hi2c.Init.ClockSpeed = 100000;  // 通信频率：100kHz (标准模式)
+  hi2c.Init.ClockSpeed = 400000;  // 通信频率：100kHz (标准模式)
   hi2c.Init.DutyCycle = I2C_DUTYCYCLE_2;
-  hi2c.Init.OwnAddress1 = 0;  // 作为主机时，设为0
+  hi2c.Init.OwnAddress1 = 0;
   hi2c.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
   hi2c.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
   hi2c.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
   hi2c.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
-  I2C_Hardware_Handle handle = {.hi2c = hi2c};
-  handle.SCL_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6;
-  handle.SDA_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7;
-  handle.SCL_Port = GPIOB;
-  handle.SDA_Port = GPIOB;
+
+  I2C_Hardware_Handle handle = {.hi2c = &hi2c,
+                                .SCL_Port = GPIOB,
+                                .SCL_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6,
+                                .SDA_Port = GPIOB,
+                                .SDA_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7,
+                                .timeout = 142};
+
   device = I2C_Hardware_Init(&handle);
-  if (HAL_I2C_Init(&handle.hi2c) != HAL_OK) {
+  if (HAL_I2C_Init(&hi2c) != HAL_OK) {
     Error_Handler();
   }
 #else
@@ -59,8 +62,8 @@ int main(void) {
   };
   device = I2C_Software_Init(&handle);
 #endif
-
-  SSD1306 oled = SSD1306_Init(device);
+  SSD1306 oled = SSD1306_Init(&device);
+  // I2C_Test(&oled);
   oled.PrintFormat(&oled, "%s%c%dC8T6\nFlag=", "STM32", 'F', 103);
   uint32_t count = 0;
   while (1) {

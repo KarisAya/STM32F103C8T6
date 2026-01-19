@@ -6,7 +6,7 @@
 extern "C" {
 #endif
 
-#include "main.h"  // IWYU pragma: keep
+#include "main.h"
 typedef struct I2C_Device {
   void *handle;
   uint8_t address;
@@ -28,7 +28,7 @@ void I2C_Software_PIN_Init(GPIO_TypeDef *GPIOx, uint16_t Pin);
 I2C_Device I2C_Software_Init(I2C_Software_Handle *handle);
 
 typedef struct I2C_Hardware_Handle {
-  I2C_HandleTypeDef hi2c;
+  I2C_HandleTypeDef *hi2c;
   GPIO_TypeDef *SCL_Port;
   uint16_t SCL_Pin;
   GPIO_TypeDef *SDA_Port;

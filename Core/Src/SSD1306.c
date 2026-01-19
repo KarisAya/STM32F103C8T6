@@ -107,7 +107,7 @@ const uint8_t OLED_F8x16[][16] = {
 };
 // clang-format on
 void SSD1306_Clear(SSD1306* self) {
-  I2C_Device* i2c = &self->i2c;
+  I2C_Device* i2c = self->i2c;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, 0, 7};
   i2c->Write(i2c, buffer, sizeof(buffer));
   uint8_t line[129] = {0};
@@ -121,7 +121,7 @@ void SSD1306_Clear(SSD1306* self) {
 
 void SSD1306_ClearLine(SSD1306* self, uint8_t Line) {
   uint8_t page = Line * 2;
-  I2C_Device* i2c = &self->i2c;
+  I2C_Device* i2c = self->i2c;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, page, page + 1};
   i2c->Write(i2c, buffer, sizeof(buffer));
   uint8_t line[129] = {0};
@@ -141,7 +141,7 @@ void SSD1306_Backspace(SSD1306* self, uint8_t Column) {
     self->Column -= Column;
   }
   uint8_t page = self->Line * 2;
-  I2C_Device* i2c = &self->i2c;
+  I2C_Device* i2c = self->i2c;
   uint8_t colFrom = self->Column * 8;
   uint8_t colTo = colFrom + Column * 8 + 7;
   uint8_t size = (colTo - colFrom) * 2;
@@ -186,13 +186,13 @@ void SSD1306_PrintChar(SSD1306* self, char Char) {
   }
   uint8_t Page = self->Line * 2;
   uint8_t size = self->Column * 8;
-  I2C_Device* i2c = &self->i2c;
+  I2C_Device* i2c = self->i2c;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, size, size + 7, 0x22, Page, Page + 1};
-  self->i2c.Write(i2c, buffer, sizeof(buffer));
+  i2c->Write(i2c, buffer, sizeof(buffer));
   uint8_t data[17];
   data[0] = 0x40;
   memcpy(&data[1], OLED_F8x16[ord], 16);
-  self->i2c.Write(i2c, data, 17);
+  i2c->Write(i2c, data, 17);
   ++self->Column;
 }
 
@@ -288,9 +288,10 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
   }
   va_end(args);
 }
-SSD1306 SSD1306_Init(I2C_Device i2c) {
+
+SSD1306 SSD1306_Init(I2C_Device* i2c) {
   HAL_Delay(100);
-  i2c.address = 0x78;
+  i2c->address = 0x78;
   struct SSD1306 device = {
       .i2c = i2c,
       .Line = 0,
@@ -327,7 +328,7 @@ SSD1306 SSD1306_Init(I2C_Device i2c) {
       0x14,
       0xAF,  // 开启显示
   };
-  device.i2c.Write(&device.i2c, init_buf, sizeof(init_buf));
+  device.i2c->Write(device.i2c, init_buf, sizeof(init_buf));
   device.Clear(&device);
   return device;
 }

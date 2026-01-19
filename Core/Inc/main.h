@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-#include "stm32f1xx_hal.h"
+#include "stm32f1xx_hal.h"  // IWYU pragma: keep
 
 void Error_Handler(void);
 
