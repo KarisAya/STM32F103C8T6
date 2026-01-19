@@ -1,5 +1,7 @@
 ---
 BasedOnStyle: Google
-ColumnLimit: 130
+ColumnLimit: 120
 AllowShortFunctionsOnASingleLine: None
+BinPackArguments: false
+BinPackParameters: false
 ---
