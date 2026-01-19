@@ -67,6 +67,12 @@ int main(void) {
   SSD1306 oled = SSD1306_Init(&device);
   // I2C_Test(&oled);
   oled.PrintFormat(&oled, "%s%c%dC8T6", "STM32", 'F', 103);
+  oled.Column = 3;
+  oled.Backspace(&oled, 1);
+  oled.PrintChar(&oled, '\n');
+  oled.PrintFormat(&oled, "%s%c%dC8T6", "STM32", 'F', 103);
+  oled.Column = 6;
+  oled.Backspace(&oled, 3);
   oled.PrintFormat(&oled, "\nFlag = ");
   int count = 0;
   uint8_t new_col = 0;

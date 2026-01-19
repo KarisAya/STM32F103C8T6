@@ -146,16 +146,12 @@ void SSD1306_Backspace(SSD1306* self, uint8_t n) {
   I2C_Device* i2c = self->i2c;
   uint8_t colFrom = self->Column * 8;
   uint8_t colTo = colFrom + n * 8;
-  uint8_t size = (colTo - colFrom) * 2;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, colFrom, colTo, 0x22, page, page + 1};
   i2c->Write(i2c, buffer, sizeof(buffer));
-  uint8_t line[129] = {0};
+  uint8_t line[17] = {0};
   line[0] = 0x40;
-  if (size > 128) {
-    i2c->Write(i2c, line, 1 + 128);
-    i2c->Write(i2c, line, 1 + size - 128);
-  } else {
-    i2c->Write(i2c, line, 1 + size);
+  for (int size = (colTo - colFrom) * 2; size > 0; size -= 16) {
+    i2c->Write(i2c, line, 1 + (size > 16 ? 16 : size));
   }
 }
 
