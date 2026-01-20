@@ -1,14 +1,16 @@
 #include "main.h"
 
 #include "I2C.h"
-#include "SSD1306.h"
+
+// 临时
+#include "logger.h"
 
 static inline void MX_GPIO_Init(void) {
   __HAL_RCC_GPIOB_CLK_ENABLE();
   INPUT_PIN_Init(GPIOB, GPIO_PIN_1, GPIO_PULLDOWN);
 }
 
-#define HARDWARE_FLAG
+// #define HARDWARE_FLAG
 int main(void) {
   MyInit();
   MX_GPIO_Init();
@@ -33,24 +35,12 @@ int main(void) {
       .SDA_Port = GPIOB,
       .SDA_Pin = GPIO_PIN_13,
   };
+  I2C_Software_Handle_Setup(&handle);
   device = I2C_Software_Init(&handle);
 #endif
-  SSD1306 oled = SSD1306_Init(&device);
-  oled.PrintFormat(&oled, "%s%c%dC8T6", "STM32", 'F', 103);
-  oled.PrintFormat(&oled, "\nFlag = ");
-  // oled.FullScreen(&oled);
-  uint32_t count = 0;
-  uint8_t new_col = 0;
-  uint8_t old_col = 0;
+  logger_init(&device);
+  logger.FullScreen(&logger);
+  logger.PrintFormat(&logger, "Hello World!");
   while (1) {
-    HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_1);
-    oled.Column = 7;
-    oled.PrintFormat(&oled, "%X", count++);
-    old_col = new_col;
-    new_col = oled.Column;
-    if (old_col > new_col) {
-      oled.Column = old_col;
-      oled.Backspace(&oled, old_col - new_col);
-    }
   }
 }

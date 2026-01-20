@@ -5,8 +5,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "I2C.h"
-
 /*OLED字模库，宽8像素，高16像素*/
 // clang-format off
 const uint8_t OLED_F8x16[][16] = {
@@ -311,19 +309,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
   va_end(args);
 }
 
-SSD1306 SSD1306_Init(I2C_Device* i2c) {
-  i2c->address = 0x78;
-  struct SSD1306 device = {
-      .i2c = i2c,
-      .Line = 0,
-      .Column = 0,
-      .FullScreen = SSD1306_FullScreen,
-      .Clear = SSD1306_Clear,
-      .ClearLine = SSD1306_ClearLine,
-      .Backspace = SSD1306_Backspace,
-      .PrintChar = SSD1306_PrintChar,
-      .PrintFormat = SSD1306_PrintFormat,
-  };
+void SSD1306_Setup(SSD1306* self) {
   uint8_t init_buf[] = {
       0x00,
       0xAE,  // 关闭显示
@@ -350,7 +336,23 @@ SSD1306 SSD1306_Init(I2C_Device* i2c) {
       0x14,
       0xAF,  // 开启显示
   };
-  device.i2c->Write(device.i2c, init_buf, sizeof(init_buf));
-  device.Clear(&device);
+  self->i2c->Write(self->i2c, init_buf, sizeof(init_buf));
+}
+
+SSD1306 SSD1306_Init(I2C_Device* i2c) {
+  i2c->address = 0x78;
+  struct SSD1306 device = {
+      .i2c = i2c,
+      .Line = 0,
+      .Column = 0,
+      .FullScreen = SSD1306_FullScreen,
+      .Clear = SSD1306_Clear,
+      .ClearLine = SSD1306_ClearLine,
+      .Backspace = SSD1306_Backspace,
+      .PrintChar = SSD1306_PrintChar,
+      .PrintFormat = SSD1306_PrintFormat,
+  };
+  SSD1306_Setup(&device);
+  SSD1306_Clear(&device);
   return device;
 }

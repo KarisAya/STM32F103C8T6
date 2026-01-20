@@ -19,6 +19,15 @@ typedef struct I2C_Device {
    */
   void (*Write)(struct I2C_Device *self, uint8_t *bytes, int size);
   /**
+   * @brief I2C 设备二次写入方法
+   *
+   * @param data0 第一次发送的字节数组指针
+   * @param size0 第一次发送的字节数，范围 1-2
+   * @param data1 第二次发送字节数组指针
+   * @param size1 第二次发送的字节数
+   */
+  void (*MemWrite)(struct I2C_Device *self, uint8_t *data0, int size0, uint8_t *data1, int size1);
+  /**
    * @brief I2C 设备读取方法
    *
    * @param bytes 接收字节数组指针
@@ -28,12 +37,12 @@ typedef struct I2C_Device {
   /**
    * @brief I2C 设备先写后读方法
    *
-   * @param send_data 发送的字节数组指针
-   * @param send_size 发送的字节数，范围 1-2
-   * @param bytes 接收字节数组指针
-   * @param size 接收的字节数
+   * @param w_data 发送的字节数组指针
+   * @param w_size 发送的字节数，范围 1-2
+   * @param r_data 接收字节数组指针
+   * @param r_size 接收的字节数
    */
-  void (*MemRead)(struct I2C_Device *self, uint8_t *send_data, int send_size, uint8_t *bytes, int size);
+  void (*MemRead)(struct I2C_Device *self, uint8_t *w_data, int w_size, uint8_t *r_data, int r_size);
 } I2C_Device;
 
 typedef struct I2C_Software_Handle {
@@ -41,14 +50,14 @@ typedef struct I2C_Software_Handle {
   uint16_t SCL_Pin;
   GPIO_TypeDef *SDA_Port;
   uint16_t SDA_Pin;
+  uint32_t timeout;  ///< 超时时间
   /// 从机地址模式： 7:7位寻址, 10:10位寻址
   uint8_t ADDR_MODE;
-  /// 延时参数
-  uint32_t delay;
   /// 延时函数, 若单片机周期超出设备处理速度，则自行注入延迟函数，搭配 delay 属性控制时间
-  void (*I2C_Delay)(uint32_t delay);
-
+  void (*I2C_Delay)();
 } I2C_Software_Handle;
+
+void I2C_Software_Handle_Setup(I2C_Software_Handle *handle);
 
 I2C_Device I2C_Software_Init(I2C_Software_Handle *handle);
 
