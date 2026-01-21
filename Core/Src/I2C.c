@@ -122,7 +122,8 @@ static inline uint8_t I2C_Software_Device_TransmitByte(I2C_Device *self, uint8_t
 static inline uint8_t I2C_Software_Device_ReceiveByte(I2C_Device *self, GPIO_PinState ack) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   uint8_t byte = 0;
-  I2C_Software_SDA_PullUP(handle);
+  HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_SET);
+  handle->I2C_Delay();
   for (uint8_t i = 0; i < 8; ++i) {
     byte <<= 1;
     I2C_Software_SCL_PullUP(handle);
@@ -140,7 +141,7 @@ static inline uint8_t I2C_Software_Device_ReceiveByte(I2C_Device *self, GPIO_Pin
 }
 
 static inline uint8_t I2C_Software_Device_Transmit(I2C_Device *self, uint8_t *bytes, int size) {
-  for (uint8_t i = 0; i < size; i++) {
+  for (uint8_t i = 0; i < size; ++i) {
     if (I2C_Software_Device_TransmitByte(self, bytes[i]) == NACK) return 1;
   }
   return 0;
@@ -148,7 +149,7 @@ static inline uint8_t I2C_Software_Device_Transmit(I2C_Device *self, uint8_t *by
 
 static inline void I2C_Software_Device_Receive(I2C_Device *self, uint8_t *bytes, int size) {
   --size;
-  for (uint8_t i = 0; i < size; i++) {
+  for (uint8_t i = 0; i < size; ++i) {
     bytes[i] = I2C_Software_Device_ReceiveByte(self, ACK);
   }
   bytes[size] = I2C_Software_Device_ReceiveByte(self, NACK);
