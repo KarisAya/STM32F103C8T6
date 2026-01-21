@@ -54,7 +54,7 @@ typedef struct I2C_Software_Handle {
   uint32_t timeout;  ///< 超时时间
   /// 从机地址模式： 7:7位寻址, 10:10位寻址
   uint8_t ADDR_MODE;
-  /// 延时函数, 若单片机周期超出设备处理速度，则自行注入延迟函数，搭配 delay 属性控制时间
+  /// 延时函数,需要自行注入。时长为半个周期。
   void (*I2C_Delay)();
 } I2C_Software_Handle;
 

@@ -41,23 +41,6 @@ int main(void) {
   logger = SSD1306_Init(&device_soft);
   logger.FullScreen(&logger);
   logger.Clear(&logger);
-  uint32_t count = 0;
   while (1) {
-    logger.PrintFormat(&logger, "COUNT-%d", ++count);
-    HAL_Delay(300);
-    logger.ClearLine(&logger, logger.Line);
-    // HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_SET);
-    // SCL_late = HAL_GetTick();
-    // while (!HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_12)) ASSERT(SCL_late >= HAL_GetTick() - 1000);
-    // SCL_late = HAL_GetTick() - SCL_late;
-    // logger.PrintFormat(&logger, "SET-%d:%dms\n", count, SCL_late);
-    // logger.Clear(&logger);
-    // HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_RESET);
-    // SCL_late = HAL_GetTick();
-    // while (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_12)) ASSERT(SCL_late >= HAL_GetTick() - 1000);
-    // SCL_late = HAL_GetTick() - SCL_late;
-    // logger.PrintFormat(&logger, "RESET-%d:%dms\n", count, SCL_late);
-    // logger.Clear(&logger);
-    // count++;
   }
 }

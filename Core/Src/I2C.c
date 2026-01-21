@@ -1,5 +1,4 @@
-/**
- ******************************************************************************
+/******************************************************************************
  * @file    I2C.c
  * @brief   I2C 设备封装
  ******************************************************************************
@@ -8,8 +7,7 @@
  * MIT License
  * Copyright (c) 2026 KarisAya
  *
- ******************************************************************************
- */
+ ******************************************************************************/
 
 #include "I2C.h"
 
@@ -23,17 +21,17 @@
 /****************************** I2C Software 实现 ******************************
  *
  * @attention
- * I2C Software 模拟的时钟周期所有方法都会假设上一周期已结束。
- * I2C Software 只支持针脚在开漏输出模式。WritePin 只能保证拉低不保证拉高。
- * 拉高需使用 I2C_Software_SCL_PullUP/I2C_Software_SDA_PullUP
- * I2C Software 不支持多主机
+ * 只支持针脚在开漏输出模式。
+ * 不支持多主机
+ * Start 会假设上周期已结束，在低半周期开始时返回
+ * ReStart/TransmitByte/ReceiveByte 会假设上低半周期开始，在低半周期开始时返回
+ * Stop 会假设上低半周期开始，在本周期结束时返回
  *
  *******************************************************************************/
 
 /// I2C Software 拉高 SCL
 static inline void I2C_Software_SCL_PullUP(I2C_Software_Handle *handle) {
   HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_SET);
-  handle->I2C_Delay();
   if (HAL_GPIO_ReadPin(handle->SCL_Port, handle->SCL_Pin) == GPIO_PIN_SET) return;
   uint32_t timeout_tick = HAL_GetTick() + handle->timeout;
   while (HAL_GPIO_ReadPin(handle->SCL_Port, handle->SCL_Pin) != GPIO_PIN_SET) ASSERT(HAL_GetTick() < timeout_tick);
@@ -42,7 +40,6 @@ static inline void I2C_Software_SCL_PullUP(I2C_Software_Handle *handle) {
 /// I2C Software 拉高 SDA
 static inline void I2C_Software_SDA_PullUP(I2C_Software_Handle *handle) {
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_SET);
-  handle->I2C_Delay();
   if (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) == GPIO_PIN_SET) return;
   uint32_t timeout_tick = HAL_GetTick() + handle->timeout;
   while (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) != GPIO_PIN_SET) ASSERT(HAL_GetTick() < timeout_tick);
@@ -56,21 +53,19 @@ static inline void I2C_Software_Device_Start(I2C_Device *self) {
   // while (HAL_GPIO_ReadPin(handle->SCL_Port, handle->SCL_Pin) != GPIO_PIN_SET) ASSERT(HAL_GetTick() < timeout_tick);
   // while (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) != GPIO_PIN_SET) ASSERT(HAL_GetTick() < timeout_tick);
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_RESET);
-  handle->I2C_Delay();
+  handle->I2C_Delay();  // SDA 下降沿保持时间，半周期
   HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
-  handle->I2C_Delay();
 }
 
 static inline void I2C_Software_Device_ReStart(I2C_Device *self) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
-  if (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) == GPIO_PIN_RESET) {
-    I2C_Software_SDA_PullUP(handle);
-  }
+  if (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) == GPIO_PIN_RESET) I2C_Software_SDA_PullUP(handle);
+  handle->I2C_Delay();
   I2C_Software_SCL_PullUP(handle);
+  handle->I2C_Delay();
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_RESET);
   handle->I2C_Delay();
   HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
-  handle->I2C_Delay();
 }
 
 /// I2C Software 停止信号
@@ -80,12 +75,13 @@ static inline void I2C_Software_Device_Stop(I2C_Device *self) {
   // uint32_t timeout_tick = HAL_GetTick() + handle->timeout;
   // while (HAL_GPIO_ReadPin(handle->SCL_Port, handle->SCL_Pin) != GPIO_PIN_RESET) ASSERT(HAL_GetTick() <
   // timeout_tick);
-  if (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) == GPIO_PIN_SET) {
+  if (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) == GPIO_PIN_SET)
     HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_RESET);
-    handle->I2C_Delay();
-  }
+  handle->I2C_Delay();
   I2C_Software_SCL_PullUP(handle);
+  handle->I2C_Delay();  // SCL 持续时间，半周期
   I2C_Software_SDA_PullUP(handle);
+  handle->I2C_Delay();  // SDA 上升沿保持时间，即 SDA 下降沿建立时间，半周期
 }
 
 /**
@@ -100,17 +96,16 @@ static inline uint8_t I2C_Software_Device_TransmitByte(I2C_Device *self, uint8_t
     HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, !!(byte & mask));
     handle->I2C_Delay();
     I2C_Software_SCL_PullUP(handle);
-    HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
     handle->I2C_Delay();
+    HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
   }
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_SET);
-  handle->I2C_Delay();  // 这里释放 SDA 让从机响应，所以不用等待 PullUP
+  handle->I2C_Delay();
   I2C_Software_SCL_PullUP(handle);
+  handle->I2C_Delay();
   GPIO_PinState ack = HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin);
   HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
-  handle->I2C_Delay();
-  // return ack == ACK ? 0 : 1;
-  return ack;
+  return ack;  // return ack == ACK ? 0 : 1;
 }
 
 /**
@@ -123,20 +118,19 @@ static inline uint8_t I2C_Software_Device_ReceiveByte(I2C_Device *self, GPIO_Pin
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   uint8_t byte = 0;
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_SET);
-  handle->I2C_Delay();
   for (uint8_t i = 0; i < 8; ++i) {
-    byte <<= 1;
+    handle->I2C_Delay();
     I2C_Software_SCL_PullUP(handle);
+    handle->I2C_Delay();
+    byte <<= 1;
     if (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin)) byte |= 0x01;
-    handle->I2C_Delay();
     HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
-    handle->I2C_Delay();
   }
   HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, ack);
   handle->I2C_Delay();
   I2C_Software_SCL_PullUP(handle);
-  HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
   handle->I2C_Delay();
+  HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
   return byte;
 }
 

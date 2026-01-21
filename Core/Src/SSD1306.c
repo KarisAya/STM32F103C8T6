@@ -109,23 +109,18 @@ const uint8_t OLED_F8x16[][16] = {
 void SSD1306_FullScreen(SSD1306* self) {
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, 0, 7};
   self->i2c->Write(self->i2c, buffer, sizeof(buffer));
-  uint8_t data[17];
-  data[0] = 0x40, memset(data + 1, 0xFF, 16);
-  for (int i = 0; i < 64; ++i) {
-    self->i2c->Write(self->i2c, data, 17);
-  }
+  uint8_t data[129] = {0};
+  data[0] = 0x40, memset(data + 1, 0xFF, 128);
+  for (int i = 0; i < 8; ++i) self->i2c->Write(self->i2c, data, sizeof(data));
   self->Line = 3;
   self->Column = 16;
 }
 void SSD1306_Clear(SSD1306* self) {
-  I2C_Device* i2c = self->i2c;
   uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, 0, 127, 0x22, 0, 7};
-  i2c->Write(i2c, buffer, sizeof(buffer));
+  self->i2c->Write(self->i2c, buffer, sizeof(buffer));
   uint8_t data[129] = {0};
   data[0] = 0x40;
-  for (int i = 0; i < 8; ++i) {
-    i2c->Write(i2c, data, sizeof(data));
-  }
+  for (int i = 0; i < 8; ++i) self->i2c->Write(self->i2c, data, sizeof(data));
   self->Line = 0;
   self->Column = 0;
 }
@@ -137,17 +132,13 @@ void SSD1306_ClearLine(SSD1306* self, uint8_t Line) {
   i2c->Write(i2c, buffer, sizeof(buffer));
   uint8_t data[129] = {0};
   data[0] = 0x40;
-  for (int i = 0; i < 2; ++i) {
-    i2c->Write(i2c, data, sizeof(data));
-  }
+  for (int i = 0; i < 2; ++i) i2c->Write(i2c, data, sizeof(data));
   self->Line = Line;
   self->Column = 0;
 }
 
 void SSD1306_Backspace(SSD1306* self, uint8_t n) {
-  if (n == 0) {
-    return;
-  }
+  if (n == 0) return;
   if (n >= self->Column + self->Line * 16) {
     self->Clear(self);
     return;
@@ -172,9 +163,7 @@ void SSD1306_Backspace(SSD1306* self, uint8_t n) {
   i2c->Write(i2c, buffer, sizeof(buffer));
   uint8_t data[17] = {0};
   data[0] = 0x40;
-  for (int size = (colTo - colFrom + 1) * 2; size > 0; size -= 16) {
-    i2c->Write(i2c, data, 1 + (size > 16 ? 16 : size));
-  }
+  for (int size = (colTo - colFrom + 1) * 2; size > 0; size -= 16) i2c->Write(i2c, data, 1 + (size > 16 ? 16 : size));
 }
 
 void SSD1306_PrintChar(SSD1306* self, char Char) {
@@ -248,9 +237,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
         }
         case 's': {
           char* str = va_arg(args, char*);
-          while (*str != '\0') {
-            self->PrintChar(self, *(str++));
-          }
+          while (*str != '\0') self->PrintChar(self, *(str++));
           break;
         }
         case 'd': {
@@ -263,9 +250,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
             if (num < 0) {
               self->PrintChar(self, '-');
             }
-            for (int i = size - 1; i >= 0; --i) {
-              self->PrintChar(self, str[i] + '0');
-            }
+            for (int i = size - 1; i >= 0; --i) self->PrintChar(self, str[i] + '0');
           }
           break;
         }
@@ -278,9 +263,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
           if (size == 0) {
             self->PrintChar(self, '0');
           } else {
-            for (int i = size - 1; i >= 0; --i) {
-              self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'a' - 10);
-            }
+            for (int i = size - 1; i >= 0; --i) self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'a' - 10);
           }
           break;
         }
@@ -293,9 +276,7 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
           if (size == 0) {
             self->PrintChar(self, '0');
           } else {
-            for (int i = size - 1; i >= 0; --i) {
-              self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'A' - 10);
-            }
+            for (int i = size - 1; i >= 0; --i) self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'A' - 10);
           }
           break;
         }
