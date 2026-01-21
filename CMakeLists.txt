@@ -48,6 +48,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ./Core/Src/init.c
     ./Core/Src/I2C.c
     ./Core/Src/SSD1306.c
+    ./Core/Src/MPU6050.c
     
 )
 

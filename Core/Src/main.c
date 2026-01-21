@@ -2,7 +2,9 @@
 
 #include "I2C.h"
 // 临时
+#include "MPU6050.h"
 #include "logger.h"
+
 static inline void MX_GPIO_Init(void) {
   __HAL_RCC_GPIOB_CLK_ENABLE();
   INPUT_PIN_Init(GPIOB, GPIO_PIN_1, GPIO_PULLDOWN);
@@ -36,8 +38,26 @@ int main(void) {
   logger = SSD1306_Init(&device);
   logger.FullScreen(&logger);
   logger.Clear(&logger);
+  I2C_Device device_MPU6050 = I2C_Software_Init(&softhandle);
+  MPU6050 mpu6050 = MPU6050_Init(&device_MPU6050);
+  logger.Line = 0;
+  logger.Column = 0;
+  logger.PrintFormat(&logger, "CODE %X\t", MPU6050_Setup(&mpu6050));
+  HAL_Delay(200);
+  int16_t Accel[3], Gyro[3];
   for (int i = 0; 1; ++i) {
-    logger.PrintFormat(&logger, "COUNT %d", i);
+    MPU6050_Read_All(&mpu6050, Accel, Gyro);
+    logger.Line = 0;
     logger.Column = 0;
+    double Accel_X = Accel[0] / 16384.0 * 9.80665;
+    logger.PrintFormat(&logger, "AX:%f\t", Accel_X);
+    logger.Line = 1;
+    logger.Column = 0;
+    double Accel_Y = Accel[1] / 16384.0 * 9.80665;
+    logger.PrintFormat(&logger, "AY:%f\t", Accel_Y);
+    logger.Line = 2;
+    logger.Column = 0;
+    double Accel_Z = Accel[2] / 16384.0 * 9.80665;
+    logger.PrintFormat(&logger, "AZ:%f\t", Accel_Z);
   }
 }

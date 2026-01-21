@@ -13,6 +13,10 @@ typedef struct MPU6050 {
 
 MPU6050 MPU6050_Init(I2C_Device *i2c);
 
+int MPU6050_Setup(MPU6050 *self);
+
+void MPU6050_Read_All(MPU6050 *self, int16_t *accel, int16_t *gyro);
+
 #ifdef __cplusplus
 }
 #endif

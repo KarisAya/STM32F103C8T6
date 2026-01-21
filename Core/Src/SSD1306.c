@@ -185,14 +185,19 @@ void SSD1306_PrintChar(SSD1306* self, char Char) {
     self->ClearLine(self, self->Line);
     return;
   }
-  if (flag) {
-    self->ClearLine(self, self->Line);
+  if (Char == '\t') {
+    uint8_t page = self->Line * 2;
+    uint8_t size = self->Column * 8;
+    uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, size, 127, 0x22, page, page + 1};
+    self->i2c->Write(self->i2c, buffer, sizeof(buffer));
+    uint8_t data[129] = {0};
+    data[0] = 0x40;
+    for (int i = 0; i < 2; ++i) self->i2c->Write(self->i2c, data, 129 - size);
+    return;
   }
-
+  if (flag) self->ClearLine(self, self->Line);
   uint8_t ord = Char - ' ';
-  if (ord > 127) {
-    ord = '?' - ' ';
-  }
+  if (ord > 127) ord = '?' - ' ';
   uint8_t Page = self->Line * 2;
   uint8_t size = self->Column * 8;
   I2C_Device* i2c = self->i2c;
@@ -205,19 +210,58 @@ void SSD1306_PrintChar(SSD1306* self, char Char) {
   ++self->Column;
 }
 
-static int itoa(int num, int base, char* str) {
+/// 转换进制，返回转换后的位数，储存每位真实值（低位在前）
+static int itoa(int num, int base, char* arr) {
   if (num == 0) {
     return 0;
   }
   num = num > 0 ? num : -num;
   int i = 0;
   while (num != 0) {
-    str[i++] = num % base;
+    arr[i++] = num % base;
     num = num / base;
   }
   return i;
 }
 
+static void ftoa(float num, char* str) {
+  if (num < 0) *(str++) = '-', num = -num;
+  int exp = 0;
+  float f = num;
+  if (num >= 1.0f)
+    while (f >= 10.0f) f /= 10.0f, ++exp;
+  else if (num > 0.0f)
+    while (f < 1.0f) f *= 10.0f, --exp;
+  if (exp >= 6 || exp <= -4) {
+    // 科学计数法
+    f += 0.005f;
+    *(str++) = (int)f + '0';
+    *(str++) = '.';
+    uint16_t fpart = (uint16_t)((f - (int)f) * 100);
+    *(str++) = (fpart / 10) + '0';
+    *(str++) = (fpart % 10) + '0';
+    *(str++) = 'e';
+    *(str++) = (exp >= 0) ? '+' : '-';
+    int abs_exp = (exp >= 0) ? exp : -exp;
+    *(str++) = (abs_exp / 10) + '0';
+    *(str++) = (abs_exp % 10) + '0';
+  } else {
+    // 定点计数法 (保留两位小数)
+    num += 0.005f;
+    unsigned long ipart = (unsigned long)num;
+    float fpart = num - (float)ipart;
+    uint16_t fpart_int = (uint16_t)(fpart * 100);
+    if (ipart == 0) {
+      *(str++) = '0';
+    } else {
+      char data[6];
+      for (int i = itoa(ipart, 10, data) - 1; i >= 0; --i) *(str++) = data[i] + '0';
+    }
+    *(str++) = '.';
+    *(str++) = (fpart_int / 10) + '0';
+    *(str++) = (fpart_int % 10) + '0';
+  }
+}
 void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
   va_list args;
   va_start(args, String);
@@ -278,6 +322,13 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
           } else {
             for (int i = size - 1; i >= 0; --i) self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'A' - 10);
           }
+          break;
+        }
+        case 'f': {
+          float num = va_arg(args, double);
+          char str[10] = {0}, *p = str;
+          ftoa(num, str);
+          while (*p != '\0') self->PrintChar(self, *(p++));
           break;
         }
       }
