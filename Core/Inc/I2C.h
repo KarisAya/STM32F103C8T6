@@ -7,6 +7,7 @@ extern "C" {
 #endif
 
 #include "main.h"  // IWYU pragma: keep
+
 typedef struct I2C_Device {
   void *handle;
   /// 从机地址 7BIT 模式需要地址 << 1, 10BIT 模式需要原始地址

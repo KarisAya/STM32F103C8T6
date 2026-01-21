@@ -16,7 +16,6 @@
 #include <stdint.h>
 
 #include "main.h"
-#include "stm32f1xx_hal_gpio.h"
 
 #define ACK GPIO_PIN_RESET
 #define NACK GPIO_PIN_SET
@@ -61,6 +60,7 @@ static inline void I2C_Software_Device_Start(I2C_Device *self) {
   HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
   handle->I2C_Delay();
 }
+
 static inline void I2C_Software_Device_ReStart(I2C_Device *self) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   if (HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin) == GPIO_PIN_RESET) {
@@ -97,17 +97,14 @@ static inline void I2C_Software_Device_Stop(I2C_Device *self) {
 static inline uint8_t I2C_Software_Device_TransmitByte(I2C_Device *self, uint8_t byte) {
   I2C_Software_Handle *handle = (I2C_Software_Handle *)self->handle;
   for (uint8_t mask = 0x80; mask != 0x00; mask >>= 1) {
-    if (byte & mask) {
-      I2C_Software_SDA_PullUP(handle);
-    } else {
-      HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_RESET);
-      handle->I2C_Delay();
-    }
+    HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, !!(byte & mask));
+    handle->I2C_Delay();
     I2C_Software_SCL_PullUP(handle);
     HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
     handle->I2C_Delay();
   }
-  I2C_Software_SDA_PullUP(handle);
+  HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, GPIO_PIN_SET);
+  handle->I2C_Delay();  // 这里释放 SDA 让从机响应，所以不用等待 PullUP
   I2C_Software_SCL_PullUP(handle);
   GPIO_PinState ack = HAL_GPIO_ReadPin(handle->SDA_Port, handle->SDA_Pin);
   HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
@@ -134,12 +131,8 @@ static inline uint8_t I2C_Software_Device_ReceiveByte(I2C_Device *self, GPIO_Pin
     HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
     handle->I2C_Delay();
   }
-  if (ack == ACK) {
-    HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, ACK);
-    handle->I2C_Delay();
-  } else {
-    I2C_Software_SDA_PullUP(handle);
-  }
+  HAL_GPIO_WritePin(handle->SDA_Port, handle->SDA_Pin, ack);
+  handle->I2C_Delay();
   I2C_Software_SCL_PullUP(handle);
   HAL_GPIO_WritePin(handle->SCL_Port, handle->SCL_Pin, GPIO_PIN_RESET);
   handle->I2C_Delay();
@@ -301,17 +294,6 @@ stop:
 
 void I2C_Software_Device_Delay(I2C_Software_Handle *self) {
 }
-
-/**
- * @brief 初始化 I2C Software 设备
- *
- * @param bytes 接收的字节数组指针
- * @param size 接收的字节数
- *
- * @return I2C_Device 结构体
- *
- * @note 引脚设置为开漏输出
- */
 
 void I2C_Software_Handle_Setup(I2C_Software_Handle *handle) {
   if (handle->SCL_Port == handle->SDA_Port) {

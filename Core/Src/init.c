@@ -93,7 +93,6 @@ void OUTPUT_OD_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
       .Speed = GPIO_SPEED_FREQ_HIGH,
   };
   HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
-  HAL_GPIO_WritePin(GPIOx, Pin, GPIO_PIN_SET);
 }
 
 void AF_OD_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
