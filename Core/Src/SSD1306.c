@@ -210,7 +210,7 @@ void SSD1306_PrintChar(SSD1306* self, char Char) {
   ++self->Column;
 }
 
-/// 转换进制，返回转换后的位数，储存每位真实值（低位在前）
+/// 转换进制，返回转换后的位数，储存每位真实值（低位在前）,0 被认为占据 0 位
 static int itoa(int num, int base, char* arr) {
   if (num == 0) {
     return 0;
@@ -226,31 +226,32 @@ static int itoa(int num, int base, char* arr) {
 
 static void ftoa(float num, char* str) {
   if (num < 0) *(str++) = '-', num = -num;
-  int exp = 0;
-  float f = num;
-  if (num >= 1.0f)
-    while (f >= 10.0f) f /= 10.0f, ++exp;
-  else if (num > 0.0f)
-    while (f < 1.0f) f *= 10.0f, --exp;
-  if (exp >= 6 || exp <= -4) {
+  float f = num + 0.005f;
+  // 保留两位小数
+  char sign, exp = 0;
+  if (f >= 100000 || f < 0.0001) {
+    if (f >= 1.0f) {
+      sign = '+';
+      while (f >= 10.0f) f /= 10.0f, ++exp;
+    } else {
+      sign = '-';
+      while (f < 1.0f) f *= 10.0f, ++exp;
+    }
     // 科学计数法
-    f += 0.005f;
-    *(str++) = (int)f + '0';
+    uint8_t ipart = (uint8_t)f;
+    uint8_t fpart = (uint8_t)((f - (float)ipart) * 100);
+    *(str++) = ipart + '0';
     *(str++) = '.';
-    uint16_t fpart = (uint16_t)((f - (int)f) * 100);
     *(str++) = (fpart / 10) + '0';
     *(str++) = (fpart % 10) + '0';
     *(str++) = 'e';
-    *(str++) = (exp >= 0) ? '+' : '-';
-    int abs_exp = (exp >= 0) ? exp : -exp;
-    *(str++) = (abs_exp / 10) + '0';
-    *(str++) = (abs_exp % 10) + '0';
+    *(str++) = sign;
+    *(str++) = (exp / 10) + '0';
+    *(str++) = (exp % 10) + '0';
   } else {
-    // 定点计数法 (保留两位小数)
-    num += 0.005f;
-    unsigned long ipart = (unsigned long)num;
-    float fpart = num - (float)ipart;
-    uint16_t fpart_int = (uint16_t)(fpart * 100);
+    // 定点计数法
+    uint32_t ipart = (uint32_t)f;
+    uint8_t fpart = (uint8_t)((f - (float)ipart) * 100);
     if (ipart == 0) {
       *(str++) = '0';
     } else {
@@ -258,9 +259,10 @@ static void ftoa(float num, char* str) {
       for (int i = itoa(ipart, 10, data) - 1; i >= 0; --i) *(str++) = data[i] + '0';
     }
     *(str++) = '.';
-    *(str++) = (fpart_int / 10) + '0';
-    *(str++) = (fpart_int % 10) + '0';
+    *(str++) = (fpart / 10) + '0';
+    *(str++) = (fpart % 10) + '0';
   }
+  *str = '\0';
 }
 void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
   va_list args;
