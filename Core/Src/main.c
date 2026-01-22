@@ -1,10 +1,8 @@
 #include "main.h"
 
 #include "I2C.h"
-// 临时
 #include "MPU6050.h"
-#include "logger.h"
-#include "stm32f1xx_hal_gpio.h"
+#include "SSD1306.h"
 
 static inline void MX_GPIO_Init(void) {
   __HAL_RCC_GPIOB_CLK_ENABLE();
@@ -13,7 +11,7 @@ static inline void MX_GPIO_Init(void) {
 int main(void) {
   MyInit();
   MX_GPIO_Init();
-  I2C_Device device;
+  // I2C_Device device;
   // I2C_HandleTypeDef hi2c = I2C_HANDLE_SETUP(2);
   // I2C_Hardware_Handle handle = {
   //     .hi2c = &hi2c,
@@ -27,38 +25,45 @@ int main(void) {
   // ASSERT(HAL_I2C_Init(&hi2c) == HAL_OK);
 
   __HAL_RCC_GPIOB_CLK_ENABLE();
-  I2C_Software_Handle softhandle = {
+  I2C_Software_Handle i2c_handle = {
       .SCL_Port = GPIOB,
       .SCL_Pin = GPIO_PIN_12,
       .SDA_Port = GPIOB,
       .SDA_Pin = GPIO_PIN_13,
       .timeout = 400,
   };
-  I2C_Software_Handle_Setup(&softhandle);
-  device = I2C_Software_Init(&softhandle);
-  logger = SSD1306_Init(&device);
+  I2C_Software_Handle_Setup(&i2c_handle);
+  /*配置 I2C*/
+  I2C_Device SSD1306_i2c = I2C_Software_Init(&i2c_handle);
+  SSD1306 logger = SSD1306_Init(&SSD1306_i2c);
   logger.FullScreen(&logger);
   logger.Clear(&logger);
-  I2C_Device device_MPU6050 = I2C_Software_Init(&softhandle);
-  MPU6050 mpu6050 = MPU6050_Init(&device_MPU6050, GPIO_PIN_RESET);
-  logger.Line = 0;
-  logger.Column = 0;
-  logger.PrintFormat(&logger, "CODE %X\t", MPU6050_Setup(&mpu6050));
-  HAL_Delay(200);
-  int16_t Accel[3], Gyro[3];
+  /*创建logger显示实例*/
+  I2C_Device MPU6050_i2c = I2C_Software_Init(&i2c_handle);
+  MPU6050 imu = MPU6050_Init(&MPU6050_i2c, GPIO_PIN_RESET);
+  {
+    MPU6050_Gonfig config = {
+        .Accel = 0x00,
+        .Gyro = 0x00,
+        .SampleInterval = 7,
+    };
+    imu.Setup(&imu, config);
+    imu.Power(&imu, 0x00);
+  }
+  /*创建姿态传感器实例*/
   for (int i = 0; 1; ++i) {
-    MPU6050_Read_All(&mpu6050, Accel, Gyro);
+    MPU6050_Status status = imu.GetStatus(&imu);
     logger.Line = 0;
     logger.Column = 0;
-    double Accel_X = Accel[0] / 16384.0 * 9.80665;
-    logger.PrintFormat(&logger, "AX:%f\t", Accel_X);
+    logger.PrintFormat(&logger, "AX:%f\t", status.Accel_X);
     logger.Line = 1;
     logger.Column = 0;
-    double Accel_Y = Accel[1] / 16384.0 * 9.80665;
-    logger.PrintFormat(&logger, "AY:%f\t", Accel_Y);
+    logger.PrintFormat(&logger, "AY:%f\t", status.Accel_Y);
     logger.Line = 2;
     logger.Column = 0;
-    double Accel_Z = Accel[2] / 16384.0 * 9.80665;
-    logger.PrintFormat(&logger, "AZ:%f\t", Accel_Z);
+    logger.PrintFormat(&logger, "AZ:%f\t", status.Accel_Z);
+    logger.Line = 3;
+    logger.Column = 0;
+    logger.PrintFormat(&logger, "T:%f\t", status.Temperature);
   }
 }
