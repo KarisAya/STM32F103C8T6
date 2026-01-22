@@ -315,6 +315,7 @@ void I2C_Software_Handle_Setup(I2C_Software_Handle *handle) {
   }
   I2C_Software_SDA_PullUP(handle);
   I2C_Software_SCL_PullUP(handle);
+  handle->I2C_Delay();
 }
 
 I2C_Device I2C_Software_Init(I2C_Software_Handle *handle) {
@@ -407,14 +408,15 @@ void I2C_Hardware_MemRead(I2C_Device *self, uint8_t *w_data, int w_size, uint8_t
                      handle->timeout);
   }
 }
-
-I2C_Device I2C_Hardware_Init(I2C_Hardware_Handle *handle) {
+void I2C_Hardware_Handle_Setup(I2C_Software_Handle *handle) {
   if (handle->SCL_Port == handle->SDA_Port) {
     AF_OD_PIN_Init(handle->SCL_Port, handle->SCL_Pin | handle->SDA_Pin, GPIO_NOPULL);
   } else {
     AF_OD_PIN_Init(handle->SCL_Port, handle->SCL_Pin, GPIO_NOPULL);
     AF_OD_PIN_Init(handle->SDA_Port, handle->SDA_Pin, GPIO_NOPULL);
   }
+}
+I2C_Device I2C_Hardware_Init(I2C_Hardware_Handle *handle) {
   I2C_Device self = {
       .handle = handle,
       .Write = I2C_Hardware_Device_Write,

@@ -4,6 +4,7 @@
 // 临时
 #include "MPU6050.h"
 #include "logger.h"
+#include "stm32f1xx_hal_gpio.h"
 
 static inline void MX_GPIO_Init(void) {
   __HAL_RCC_GPIOB_CLK_ENABLE();
@@ -39,7 +40,7 @@ int main(void) {
   logger.FullScreen(&logger);
   logger.Clear(&logger);
   I2C_Device device_MPU6050 = I2C_Software_Init(&softhandle);
-  MPU6050 mpu6050 = MPU6050_Init(&device_MPU6050);
+  MPU6050 mpu6050 = MPU6050_Init(&device_MPU6050, GPIO_PIN_RESET);
   logger.Line = 0;
   logger.Column = 0;
   logger.PrintFormat(&logger, "CODE %X\t", MPU6050_Setup(&mpu6050));

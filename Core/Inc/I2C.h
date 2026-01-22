@@ -71,11 +71,13 @@ typedef struct I2C_Hardware_Handle {
   uint32_t timeout;  ///< 超时时间
 } I2C_Hardware_Handle;
 
+void I2C_Hardware_Handle_Setup(I2C_Software_Handle *handle);
+
 I2C_Device I2C_Hardware_Init(I2C_Hardware_Handle *handle);
 
-// #ifndef I2C_Session
+// #ifndef Session
 
-// #define I2C_Session(self) for (uint8_t flag = self->Start(self); flag; flag = self->Stop(self))
+// #define Session(self) for (uint8_t flag = self->Start(self); flag; flag = self->Stop(self))
 
 // #endif
 
