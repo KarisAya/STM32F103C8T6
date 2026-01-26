@@ -1,7 +1,7 @@
 #include "main.h"
 
 #include "I2C.h"
-#include "MPU6050.h"
+#include "MPU6500.h"
 #include "SSD1306.h"
 
 static inline void MX_GPIO_Init(void) {
@@ -39,20 +39,26 @@ int main(void) {
   logger.FullScreen(&logger);
   logger.Clear(&logger);
   /*创建logger显示实例*/
-  I2C_Device MPU6050_i2c = I2C_Software_Init(&i2c_handle);
-  MPU6050 imu = MPU6050_Init(&MPU6050_i2c, GPIO_PIN_RESET);
+  I2C_Device MPU6500_i2c = I2C_Software_Init(&i2c_handle);
+  MPU6500 imu = MPU6500_Init(&MPU6500_i2c, GPIO_PIN_RESET);
   {
-    MPU6050_Gonfig config = {
-        .Accel = 0x00,
-        .Gyro = 0x00,
-        .SampleInterval = 7,
+    MPU6500_Gonfig config = {
+        .AccelRange = 0x00,
+        .AccelDLPF = 0x03,
+        .AccelFastMode = 0x00,
+        .GyroRange = 0x00,
+        .GyroDLPF = 0x03,
+        .GyroFastMode = 0x00,
+        .SampleInterval = 0,
+        .CLOCK = 0,
+        .LP_CYCLE = 1,
+        .LP_ACCEL_ODR = 0x02,
     };
     imu.Setup(&imu, config);
-    imu.Power(&imu, 0x00);
   }
   /*创建姿态传感器实例*/
   for (int i = 0; 1; ++i) {
-    MPU6050_Status status = imu.GetStatus(&imu);
+    MPU6500_Status status = imu.GetStatus(&imu);
     logger.Line = 0;
     logger.Column = 0;
     logger.PrintFormat(&logger, "AX:%f\t", status.Accel_X);
