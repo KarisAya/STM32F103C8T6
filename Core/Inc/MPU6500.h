@@ -91,14 +91,25 @@ typedef struct MPU6500_Gonfig {
 } MPU6500_Gonfig;
 
 typedef struct MPU6500_Status {
-  double Accel_X;
-  double Accel_Y;
-  double Accel_Z;
-  double Gyro_X;
-  double Gyro_Y;
-  double Gyro_Z;
+  double Accel_X, Accel_Y, Accel_Z;
+  double Gyro_X, Gyro_Y, Gyro_Z;
   double Temperature;
 } MPU6500_Status;
+
+typedef struct {
+  double w, x, y, z;                             // 四元数分量
+  double integralFBx, integralFBy, integralFBz;  // 积分反馈误差
+  double AccelBias_X, AccelBias_Y, AccelBias_Z;
+  double GyroBias_X, GyroBias_Y, GyroBias_Z;
+  double GyroUnit;
+  double TEMP_REF;
+} MPU6500_AHRS;
+
+typedef struct {
+  double roll;   // 横滚角 (X轴)
+  double pitch;  // 俯仰角 (Y轴)
+  double yaw;    // 偏航角 (Z轴)
+} EulerAngles;
 
 typedef struct MPU6500 {
   I2C_Device *i2c;
@@ -109,6 +120,10 @@ typedef struct MPU6500 {
   void (*Power)(struct MPU6500 *self, uint8_t state);
   void (*Setup)(struct MPU6500 *self, MPU6500_Gonfig config);
   MPU6500_Status (*GetStatus)(struct MPU6500 *self);
+  void (*CalibrateAHRS)(struct MPU6500 *self, uint16_t samples);
+  void (*UpdateAHRS)(struct MPU6500 *self, double dt);
+  EulerAngles (*EulerAngles)(struct MPU6500 *self);
+  MPU6500_AHRS vAHRS;
 } MPU6500;
 
 MPU6500 MPU6500_Init(I2C_Device *i2c, GPIO_PinState AD0);

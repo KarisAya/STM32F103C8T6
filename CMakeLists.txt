@@ -45,7 +45,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
-    ./Core/Src/init.c
+    ./Core/Src/setup.c
     ./Core/Src/I2C.c
     ./Core/Src/SSD1306.c
     ./Core/Src/MPU6500.c

@@ -1,5 +1,4 @@
 #include "main.h"
-#include "stm32f1xx_hal_gpio.h"
 
 static void Loop_Delay(uint32_t loop) {
   for (uint32_t i = 0; i < loop; ++i) {

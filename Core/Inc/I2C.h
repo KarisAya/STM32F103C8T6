@@ -71,7 +71,7 @@ typedef struct I2C_Hardware_Handle {
   uint32_t timeout;  ///< 超时时间
 } I2C_Hardware_Handle;
 
-void I2C_Hardware_Handle_Setup(I2C_Software_Handle *handle);
+void I2C_Hardware_Handle_Setup(I2C_Hardware_Handle *handle);
 
 I2C_Device I2C_Hardware_Init(I2C_Hardware_Handle *handle);
 

@@ -408,7 +408,7 @@ void I2C_Hardware_MemRead(I2C_Device *self, uint8_t *w_data, int w_size, uint8_t
                      handle->timeout);
   }
 }
-void I2C_Hardware_Handle_Setup(I2C_Software_Handle *handle) {
+void I2C_Hardware_Handle_Setup(I2C_Hardware_Handle *handle) {
   if (handle->SCL_Port == handle->SDA_Port) {
     AF_OD_PIN_Init(handle->SCL_Port, handle->SCL_Pin | handle->SDA_Pin, GPIO_NOPULL);
   } else {
