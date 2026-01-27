@@ -38,9 +38,28 @@ void AF_OD_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull);
               .NoStretchMode = I2C_NOSTRETCH_DISABLE,     \
           },                                              \
   };                                                      \
-  HAL_Delay(500);                                         \
+  HAL_Delay(100);                                         \
   __HAL_RCC_I2C##X##_CLK_ENABLE();                        \
   __HAL_RCC_GPIOB_CLK_ENABLE()
+
+/// 配置 UART 外设句柄
+#define UART_HANDLE_SETUP(X, baudrate)              \
+  {                                                 \
+      .Instance = USART##X,                         \
+      .Init =                                       \
+          {                                         \
+              .BaudRate = baudrate,                 \
+              .WordLength = UART_WORDLENGTH_8B,     \
+              .StopBits = UART_STOPBITS_1,          \
+              .Parity = UART_PARITY_NONE,           \
+              .Mode = UART_MODE_TX_RX,              \
+              .HwFlowCtl = UART_HWCONTROL_NONE,     \
+              .OverSampling = UART_OVERSAMPLING_16, \
+          },                                        \
+  };                                                \
+  HAL_Delay(100);                                   \
+  __HAL_RCC_USART##X##_CLK_ENABLE();                \
+  __HAL_RCC_GPIOA_CLK_ENABLE()
 
 #define ASSERT(conditon)              \
   do {                                \
