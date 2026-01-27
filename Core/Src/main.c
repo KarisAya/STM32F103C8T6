@@ -10,6 +10,45 @@ static inline void MX_GPIO_Init(void) {
   INPUT_PIN_Init(GPIOB, GPIO_PIN_1, GPIO_PULLDOWN);
 }
 
+// 定义串口句柄
+UART_HandleTypeDef huart1;
+
+void UART1_Init(uint32_t baudrate) {
+  // 1. 开启时钟
+  __HAL_RCC_USART1_CLK_ENABLE();  // 开启 UART1 时钟
+  __HAL_RCC_GPIOA_CLK_ENABLE();   // 开启 PA 端口时钟
+
+  // 2. 配置 GPIO 针脚
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  // PA9 -> TX (复用推挽输出)
+  GPIO_InitStruct.Pin = GPIO_PIN_9;
+  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  // PA10 -> RX (浮空输入或上拉输入)
+  GPIO_InitStruct.Pin = GPIO_PIN_10;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  // 3. 配置 UART 参数
+  huart1.Instance = USART1;
+  huart1.Init.BaudRate = baudrate;              // 波特率 (如 9600 或 115200)
+  huart1.Init.WordLength = UART_WORDLENGTH_8B;  // 8位数据位
+  huart1.Init.StopBits = UART_STOPBITS_1;       // 1位停止位
+  huart1.Init.Parity = UART_PARITY_NONE;        // 无校验
+  huart1.Init.Mode = UART_MODE_TX_RX;           // 收发模式
+  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;  // 无硬件流控
+  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+
+  if (HAL_UART_Init(&huart1) != HAL_OK) {
+    // 初始化错误处理
+    Error_Handler();
+  }
+}
+
 int main(void) {
   MyInit();
   MX_GPIO_Init();
@@ -26,7 +65,6 @@ int main(void) {
   I2C_Hardware_Handle_Setup(&i2c_handle);
   ASSERT(HAL_I2C_Init(&hi2c) == HAL_OK);
   I2C_Device SSD1306_i2c = I2C_Hardware_Init(&i2c_handle);
-  I2C_Device MPU6500_i2c = I2C_Hardware_Init(&i2c_handle);
 #else
   __HAL_RCC_GPIOB_CLK_ENABLE();
   I2C_Software_Handle i2c_handle = {
@@ -40,47 +78,8 @@ int main(void) {
   HAL_Delay(100);
   /*配置 I2C*/
   I2C_Device SSD1306_i2c = I2C_Software_Init(&i2c_handle);
-  I2C_Device MPU6500_i2c = I2C_Software_Init(&i2c_handle);
 #endif
   SSD1306 logger = SSD1306_Init(&SSD1306_i2c);
-  MPU6500 imu = MPU6500_Init(&MPU6500_i2c, GPIO_PIN_RESET);
-  logger.FullScreen(&logger);
-  logger.Clear(&logger);
-  imu.Setup(&imu,
-            (MPU6500_Gonfig){
-                .AccelRange = 0x00,
-                .AccelDLPF = 0x03,
-                .AccelFastMode = 0x00,
-                .GyroRange = 0x00,
-                .GyroDLPF = 0x03,
-                .GyroFastMode = 0x00,
-                .SampleInterval = 0,
-                .CLOCK = 1,
-            });
-  /*创建姿态传感器实例*/
-  imu.CalibrateAHRS(&imu, 500);
-  /*校准姿态传感器*/
-  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;  // 开启追踪组件
-  DWT->CYCCNT = 0;                                 // 计数器清零
-  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;             // 开启计数器
-  double HCLKFreq = HAL_RCC_GetHCLKFreq();
-  uint32_t tick = 0, next = DWT->CYCCNT;
   for (uint32_t i = 0; 1; ++i) {
-    tick = next;
-    next = DWT->CYCCNT;
-    uint32_t delta_ticks = next - tick;
-    imu.UpdateAHRS(&imu, (double)delta_ticks / HCLKFreq);
-    if (i % 10 == 0) {
-      EulerAngles rpy = imu.EulerAngles(&imu);
-      logger.Line = 0;
-      logger.Column = 0;
-      logger.PrintFormat(&logger, "Roll:%f\t", rpy.roll);
-      logger.Line = 1;
-      logger.Column = 0;
-      logger.PrintFormat(&logger, "Pitch:%f\t", rpy.pitch);
-      logger.Line = 2;
-      logger.Column = 0;
-      logger.PrintFormat(&logger, "Yaw:%f\t", rpy.yaw);
-    }
   }
 }
