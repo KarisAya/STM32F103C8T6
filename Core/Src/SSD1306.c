@@ -185,7 +185,9 @@ void SSD1306_PrintChar(SSD1306* self, char Char) {
     }
     case '\n': {
       self->Column = 0;
-      ++self->Line;
+      if (!flag) {
+        ++self->Line;
+      }
       return;
     }
     case '\t': {
@@ -290,6 +292,13 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
           while (*str != '\0') self->PrintChar(self, *(str++));
           break;
         }
+        case 'f': {
+          float num = va_arg(args, double);
+          char str[10] = {0}, *p = str;
+          ftoa(num, str);
+          while (*p != '\0') self->PrintChar(self, *(p++));
+          break;
+        }
         case 'd': {
           int num = va_arg(args, int);
           char str[20] = {0};
@@ -328,13 +337,6 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
           } else {
             for (int i = size - 1; i >= 0; --i) self->PrintChar(self, str[i] < 10 ? str[i] + '0' : str[i] + 'A' - 10);
           }
-          break;
-        }
-        case 'f': {
-          float num = va_arg(args, double);
-          char str[10] = {0}, *p = str;
-          ftoa(num, str);
-          while (*p != '\0') self->PrintChar(self, *(p++));
           break;
         }
       }

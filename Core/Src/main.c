@@ -28,7 +28,7 @@ void Receive_NMEA0183_Data(UART_HandleTypeDef *huart, uint8_t *data) {
 }
 
 void MyDelay() {
-  for (volatile uint8_t i = 0; i < 8; ++i) __NOP();
+  for (volatile uint8_t i = 0; i < 4; ++i) __NOP();
 }
 
 int main(void) {
@@ -92,13 +92,7 @@ int main(void) {
     Receive_NMEA0183_Data(&huart, NMEA0183_Data);
     if (NMEA0183_Data[0] == '\0') continue;
     enum minmea_sentence_id id = minmea_sentence_id((const char *)NMEA0183_Data, false);
-    if (id != MINMEA_SENTENCE_RMC) {
-      if (id != MINMEA_INVALID) {
-        logger.Clear(&logger);
-        logger.PrintFormat(&logger, "Others:%d\t\n%s", id, NMEA0183_Data);
-      }
-      goto next;
-    }
+    if (id != MINMEA_SENTENCE_RMC) goto next;
     struct minmea_sentence_rmc frame;
     if (!minmea_parse_rmc(&frame, (const char *)NMEA0183_Data)) goto next;
     if (!frame.valid) {
@@ -113,17 +107,18 @@ int main(void) {
     logger.Clear(&logger);
     logger.PrintFormat(&logger, "L:%f", lat);
     logger.Column = 8;
-    logger.PrintFormat(&logger, "A:%f", lon);
+    logger.PrintFormat(&logger, "A:%f\n", lon);
     // --- 解析日期和时间 ---
     // 注意：GPS时间是UTC时间，比北京时间(UTC+8)晚8小时
     struct tm time;
     minmea_getdatetime(&time, &frame.date, &frame.time);
+    // 1. 手动加8小时
+    time.tm_hour += 8;
+    time_t t = mktime(&time);
+    struct tm *bj_time = localtime(&t);
     // 显示日期时间 (UTC)
-    logger.Line++;
-    logger.PrintFormat(&logger, "%d-%d-%d", time.tm_year % 100, time.tm_mon + 1, time.tm_mday);
-    logger.Line++;
-    logger.PrintFormat(&logger, "%d:%d:%d UTC", time.tm_hour, time.tm_min, time.tm_sec);
-    HAL_Delay(1000);
+    logger.PrintFormat(&logger, "%d-%d-%d\n", bj_time->tm_year % 100, bj_time->tm_mon + 1, bj_time->tm_mday);
+    logger.PrintFormat(&logger, "%d:%d:%d UTC+8", bj_time->tm_hour, time.tm_min, time.tm_sec);
   next:
     memset(NMEA0183_Data, 0, sizeof(NMEA0183_Data));
   }
