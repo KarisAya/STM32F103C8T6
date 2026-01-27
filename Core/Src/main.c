@@ -10,9 +10,9 @@ static inline void MX_GPIO_Init(void) {
 }
 
 // 定义串口句柄
-USART_HandleTypeDef huart1;
+UART_HandleTypeDef huart1;
 
-void USART1_Init(uint32_t baudrate) {
+void UART1_Init(uint32_t baudrate) {
   // 1. 开启时钟
   __HAL_RCC_USART1_CLK_ENABLE();  // 开启 UART1 时钟
   __HAL_RCC_GPIOA_CLK_ENABLE();   // 开启 PA 端口时钟
@@ -30,12 +30,14 @@ void USART1_Init(uint32_t baudrate) {
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
   // 3. 配置 UART 参数
   huart1.Instance = USART1;
-  huart1.Init.BaudRate = baudrate;               // 波特率 (如 9600 或 115200)
-  huart1.Init.WordLength = USART_WORDLENGTH_8B;  // 8位数据位
-  huart1.Init.StopBits = USART_STOPBITS_1;       // 1位停止位
-  huart1.Init.Parity = USART_PARITY_NONE;        // 无校验
-  huart1.Init.Mode = USART_MODE_TX_RX;           // 收发模式
-  if (HAL_USART_Init(&huart1) != HAL_OK) {
+  huart1.Init.BaudRate = baudrate;                  // 波特率 (如 9600 或 115200)
+  huart1.Init.WordLength = UART_WORDLENGTH_8B;      // 8位数据位
+  huart1.Init.StopBits = UART_STOPBITS_1;           // 1位停止位
+  huart1.Init.Parity = UART_PARITY_NONE;            // 无校验
+  huart1.Init.Mode = UART_MODE_TX_RX;               // 收发模式
+  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;      // 无硬件流控
+  huart1.Init.OverSampling = UART_OVERSAMPLING_16;  // 16倍过采样
+  if (HAL_UART_Init(&huart1) != HAL_OK) {
     Error_Handler();
   }
 }
@@ -72,15 +74,16 @@ int main(void) {
 #endif
   SSD1306 logger = SSD1306_Init(&SSD1306_i2c);
   uint8_t NMEA0183_Data[83];
-  USART1_Init(9600);
+  UART1_Init(9600);
   for (uint32_t i = 0; 1; ++i) {
     uint8_t temp_char;
-    if (HAL_USART_Receive(&huart1, &temp_char, 1, 100) == HAL_OK) {
+    __HAL_UART_CLEAR_OREFLAG(&huart1);
+    if (HAL_UART_Receive(&huart1, &temp_char, 1, 100) == HAL_OK) {
       if (temp_char == '$') {
         NMEA0183_Data[0] = '$';
         uint8_t i = 1;
         while (i < 82) {
-          if (HAL_USART_Receive(&huart1, &NMEA0183_Data[i], 1, 10) == HAL_OK) {
+          if (HAL_UART_Receive(&huart1, &NMEA0183_Data[i], 1, 10) == HAL_OK) {
             if (NMEA0183_Data[i] == '\n') break;  // 收到换行，一条完整 NMEA 结束
             i++;
           }
