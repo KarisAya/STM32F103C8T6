@@ -284,7 +284,8 @@ void SSD1306_PrintFormat(SSD1306* self, char* String, ...) {
           break;
         }
         case 'c': {
-          self->PrintChar(self, (char)va_arg(args, int));
+          char ch = (char)va_arg(args, int);
+          if (ch != '\0') self->PrintChar(self, ch);
           break;
         }
         case 's': {

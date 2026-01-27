@@ -118,7 +118,14 @@ int main(void) {
     struct tm *bj_time = localtime(&t);
     // 显示日期时间 (UTC)
     logger.PrintFormat(&logger, "%d-%d-%d\n", bj_time->tm_year % 100, bj_time->tm_mon + 1, bj_time->tm_mday);
-    logger.PrintFormat(&logger, "%d:%d:%d UTC+8", bj_time->tm_hour, time.tm_min, time.tm_sec);
+    logger.PrintFormat(&logger,
+                       "%c%d:%c%d:%c%d UTC+8",
+                       bj_time->tm_hour < 10 ? '0' : 0,
+                       bj_time->tm_hour,
+                       bj_time->tm_min < 10 ? '0' : 0,
+                       bj_time->tm_min,
+                       bj_time->tm_sec < 10 ? '0' : 0,
+                       bj_time->tm_sec);
   next:
     memset(NMEA0183_Data, 0, sizeof(NMEA0183_Data));
   }
