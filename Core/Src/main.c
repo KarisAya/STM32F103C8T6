@@ -2,6 +2,7 @@
 
 #include "I2C.h"
 #include "SSD1306.h"
+#include "minmea.h"
 
 #define HARDWARE_I2C
 static inline void MX_GPIO_Init(void) {
@@ -9,36 +10,21 @@ static inline void MX_GPIO_Init(void) {
   INPUT_PIN_Init(GPIOB, GPIO_PIN_1, GPIO_PULLDOWN);
 }
 
-// 定义串口句柄
-UART_HandleTypeDef huart1;
-
-void UART1_Init(uint32_t baudrate) {
-  // 1. 开启时钟
-  __HAL_RCC_USART1_CLK_ENABLE();  // 开启 UART1 时钟
-  __HAL_RCC_GPIOA_CLK_ENABLE();   // 开启 PA 端口时钟
-  // 2. 配置 GPIO 针脚
-  GPIO_InitTypeDef GPIO_InitStruct = {0};
-  // PA9 -> TX (复用推挽输出)
-  GPIO_InitStruct.Pin = GPIO_PIN_9;
-  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-  // PA10 -> RX (浮空输入或上拉输入)
-  GPIO_InitStruct.Pin = GPIO_PIN_10;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-  // 3. 配置 UART 参数
-  huart1.Instance = USART1;
-  huart1.Init.BaudRate = baudrate;                  // 波特率 (如 9600 或 115200)
-  huart1.Init.WordLength = UART_WORDLENGTH_8B;      // 8位数据位
-  huart1.Init.StopBits = UART_STOPBITS_1;           // 1位停止位
-  huart1.Init.Parity = UART_PARITY_NONE;            // 无校验
-  huart1.Init.Mode = UART_MODE_TX_RX;               // 收发模式
-  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;      // 无硬件流控
-  huart1.Init.OverSampling = UART_OVERSAMPLING_16;  // 16倍过采样
-  if (HAL_UART_Init(&huart1) != HAL_OK) {
-    Error_Handler();
+void Receive_NMEA0183_Data(UART_HandleTypeDef *huart, uint8_t *data) {
+  uint8_t c;
+  if (HAL_UART_Receive(huart, &c, 1, 100) == HAL_OK && c == '$') {
+    data[0] = c;
+    int i = 1;
+    while (1) {
+      if (HAL_UART_Receive(huart, data + i, 1, 10) == HAL_OK) {
+        if (data[i] == '\r' || data[i] == '\n') {
+          data[i] = '\0';
+          break;
+        } else {
+          ++i;
+        }
+      }
+    }
   }
 }
 
@@ -73,26 +59,51 @@ int main(void) {
   I2C_Device SSD1306_i2c = I2C_Software_Init(&i2c_handle);
 #endif
   SSD1306 logger = SSD1306_Init(&SSD1306_i2c);
+
+  // 开启时钟
+  __HAL_RCC_USART1_CLK_ENABLE();  // 开启 UART1 时钟
+  __HAL_RCC_GPIOA_CLK_ENABLE();   // 开启 PA 端口时钟
+  // PA9 -> TX (复用推挽输出)
+  AF_PP_PIN_Init(GPIOA, GPIO_PIN_9, GPIO_NOPULL);
+  // PA10 -> RX (浮空输入)
+  INPUT_PIN_Init(GPIOA, GPIO_PIN_10, GPIO_NOPULL);
+  // 配置 UART 参数
+  UART_HandleTypeDef huart = {
+      .Instance = USART1,
+      .Init =
+          {
+              .BaudRate = 9600,
+              .WordLength = UART_WORDLENGTH_8B,
+              .StopBits = UART_STOPBITS_1,
+              .Parity = UART_PARITY_NONE,
+              .Mode = UART_MODE_TX_RX,
+              .HwFlowCtl = UART_HWCONTROL_NONE,
+              .OverSampling = UART_OVERSAMPLING_16,
+
+          },
+  };
+  ASSERT(HAL_UART_Init(&huart) == HAL_OK);
   uint8_t NMEA0183_Data[83];
-  UART1_Init(9600);
   for (uint32_t i = 0; 1; ++i) {
-    uint8_t temp_char;
-    __HAL_UART_CLEAR_OREFLAG(&huart1);
-    if (HAL_UART_Receive(&huart1, &temp_char, 1, 100) == HAL_OK) {
-      if (temp_char == '$') {
-        NMEA0183_Data[0] = '$';
-        uint8_t i = 1;
-        while (i < 82) {
-          if (HAL_UART_Receive(&huart1, &NMEA0183_Data[i], 1, 10) == HAL_OK) {
-            if (NMEA0183_Data[i] == '\n') break;  // 收到换行，一条完整 NMEA 结束
-            i++;
-          }
-        }
-        NMEA0183_Data[i + 1] = '\0';  // 封口字符串
-        logger.PrintFormat(&logger, "$s", (char*)NMEA0183_Data);
-        HAL_Delay(1000);
-        logger.Clear(&logger);
-      }
-    }
+    Receive_NMEA0183_Data(&huart, NMEA0183_Data);
+    enum minmea_sentence_id id = minmea_sentence_id((const char *)NMEA0183_Data, false);
+    if (id != MINMEA_SENTENCE_RMC) continue;
+    struct minmea_sentence_rmc frame;
+    if (!minmea_parse_rmc(&frame, (const char *)NMEA0183_Data)) continue;
+    if (!frame.valid) continue;
+    // --- 解析经纬度 ---
+    // minmea_tocoord 自动处理度分秒到十进制度的转换
+    float lat = minmea_tocoord(&frame.latitude);
+    float lon = minmea_tocoord(&frame.longitude);
+    logger.PrintFormat(&logger, "L:%f", lat);
+    logger.PrintFormat(&logger, "A:%f", lon);
+    // --- 解析日期和时间 ---
+    // 注意：GPS时间是UTC时间，比北京时间(UTC+8)晚8小时
+    struct tm time;
+    minmea_getdatetime(&time, &frame.date, &frame.time);
+    logger.Clear(&logger);
+    // 显示日期时间 (UTC)
+    logger.PrintFormat(&logger, "%d-%d-%d", time.tm_year % 100, time.tm_mon + 1, time.tm_mday);
+    logger.PrintFormat(&logger, "%d:%d:%d UTC", time.tm_hour, time.tm_min, time.tm_sec);
   }
 }

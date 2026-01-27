@@ -13,7 +13,7 @@ void Error_Handler(void) {
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
   __HAL_RCC_GPIOC_CLK_ENABLE();
-  OUTPUT_PIN_Init(GPIOC, GPIO_PIN_13, GPIO_NOPULL);
+  OUTPUT_PP_PIN_Init(GPIOC, GPIO_PIN_13, GPIO_NOPULL);
   HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
   while (1) {
     HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
@@ -64,12 +64,22 @@ void MyInit(void) {
   SystemClock_Config();
 }
 
-void OUTPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
+void OUTPUT_PP_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin,
       .Mode = GPIO_MODE_OUTPUT_PP,
       .Pull = Pull,
       .Speed = GPIO_SPEED_FREQ_LOW,
+  };
+  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+}
+
+void AF_PP_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
+  GPIO_InitTypeDef GPIO_InitStruct = {
+      .Pin = Pin,
+      .Mode = GPIO_MODE_AF_PP,
+      .Pull = Pull,
+      .Speed = GPIO_SPEED_FREQ_HIGH,
   };
   HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
 }
