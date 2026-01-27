@@ -17,8 +17,10 @@ void Receive_NMEA0183_Data(UART_HandleTypeDef *huart, uint8_t *data) {
     int i = 1;
     while (1) {
       if (HAL_UART_Receive(huart, data + i, 1, 10) == HAL_OK) {
-        if (data[i] == '\r' || data[i] == '\n') {
-          data[i] = '\0';
+        if (data[i] == '\r' || data[i + 1] == '\n') {
+          data[i] = '\r';
+          data[i + 1] = '\n';
+          data[i + 2] = '\0';
           break;
         } else {
           ++i;
@@ -95,13 +97,14 @@ int main(void) {
     // minmea_tocoord 自动处理度分秒到十进制度的转换
     float lat = minmea_tocoord(&frame.latitude);
     float lon = minmea_tocoord(&frame.longitude);
+    logger.Clear(&logger);
     logger.PrintFormat(&logger, "L:%f", lat);
+    logger.Column = 8;
     logger.PrintFormat(&logger, "A:%f", lon);
     // --- 解析日期和时间 ---
     // 注意：GPS时间是UTC时间，比北京时间(UTC+8)晚8小时
     struct tm time;
     minmea_getdatetime(&time, &frame.date, &frame.time);
-    logger.Clear(&logger);
     // 显示日期时间 (UTC)
     logger.PrintFormat(&logger, "%d-%d-%d", time.tm_year % 100, time.tm_mon + 1, time.tm_mday);
     logger.PrintFormat(&logger, "%d:%d:%d UTC", time.tm_hour, time.tm_min, time.tm_sec);
