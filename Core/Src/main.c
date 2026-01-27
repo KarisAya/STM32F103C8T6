@@ -1,10 +1,7 @@
 #include "main.h"
 
-#include <stdint.h>
-
 #include "I2C.h"
 #include "SSD1306.h"
-#include "stm32f1xx_hal.h"
 
 #define HARDWARE_I2C
 static inline void MX_GPIO_Init(void) {
@@ -89,8 +86,9 @@ int main(void) {
           }
         }
         NMEA0183_Data[i + 1] = '\0';  // 封口字符串
-        logger.PrintFormat(&logger, (char*)NMEA0183_Data);
+        logger.PrintFormat(&logger, "$s", (char*)NMEA0183_Data);
         HAL_Delay(1000);
+        logger.Clear(&logger);
       }
     }
   }
