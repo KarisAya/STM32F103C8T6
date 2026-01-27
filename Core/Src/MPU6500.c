@@ -68,7 +68,7 @@ void MPU6500_Reset(MPU6500 *self) {
   HAL_Delay(100);
 }
 
-void MPU6500_Setup(MPU6500 *self, MPU6500_Gonfig config) {
+void MPU6500_Setup(MPU6500 *self, MPU6500_Config config) {
   MPU6500_Reset(self);
   {  // 检测 ID
     uint8_t mem = 0x75, data;

@@ -88,7 +88,7 @@ typedef struct MPU6500_Gonfig {
    * @note 11 500 Hz
    */
   uint8_t LP_ACCEL_ODR;
-} MPU6500_Gonfig;
+} MPU6500_Config;
 
 typedef struct MPU6500_Status {
   double Accel_X, Accel_Y, Accel_Z;
@@ -118,7 +118,7 @@ typedef struct MPU6500 {
   void (*Reset)(struct MPU6500 *self);
   /// state 1 启用 0 休眠
   void (*Power)(struct MPU6500 *self, uint8_t state);
-  void (*Setup)(struct MPU6500 *self, MPU6500_Gonfig config);
+  void (*Setup)(struct MPU6500 *self, MPU6500_Config config);
   MPU6500_Status (*GetStatus)(struct MPU6500 *self);
   void (*CalibrateAHRS)(struct MPU6500 *self, uint16_t samples);
   void (*UpdateAHRS)(struct MPU6500 *self, double dt);
