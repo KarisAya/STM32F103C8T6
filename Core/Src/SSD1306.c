@@ -178,22 +178,26 @@ void SSD1306_PrintChar(SSD1306* self, char Char) {
     self->Line = 0;
     ++flag;
   }
-  if (Char == '\n') {
-    self->Column = 0;
-    ++self->Line;
-    self->Line = self->Line >= 3 ? 0 : self->Line;
-    self->ClearLine(self, self->Line);
-    return;
-  }
-  if (Char == '\t') {
-    uint8_t page = self->Line * 2;
-    uint8_t size = self->Column * 8;
-    uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, size, 127, 0x22, page, page + 1};
-    self->i2c->Write(self->i2c, buffer, sizeof(buffer));
-    uint8_t data[129] = {0};
-    data[0] = 0x40;
-    for (int i = 0; i < 2; ++i) self->i2c->Write(self->i2c, data, 129 - size);
-    return;
+  switch (Char) {
+    case '\r': {
+      self->Column = 0;
+      return;
+    }
+    case '\n': {
+      self->Column = 0;
+      ++self->Line;
+      return;
+    }
+    case '\t': {
+      uint8_t page = self->Line * 2;
+      uint8_t size = self->Column * 8;
+      uint8_t buffer[] = {0x00, 0x20, 0x00, 0x21, size, 127, 0x22, page, page + 1};
+      self->i2c->Write(self->i2c, buffer, sizeof(buffer));
+      uint8_t data[129] = {0};
+      data[0] = 0x40;
+      for (int i = 0; i < 2; ++i) self->i2c->Write(self->i2c, data, 129 - size);
+      return;
+    }
   }
   if (flag) self->ClearLine(self, self->Line);
   uint8_t ord = Char - ' ';

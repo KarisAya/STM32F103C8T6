@@ -1,5 +1,7 @@
 #include "main.h"
 
+#include <string.h>
+
 #include "I2C.h"
 #include "SSD1306.h"
 #include "minmea.h"
@@ -12,22 +14,21 @@ static inline void MX_GPIO_Init(void) {
 
 void Receive_NMEA0183_Data(UART_HandleTypeDef *huart, uint8_t *data) {
   uint8_t c;
-  if (HAL_UART_Receive(huart, &c, 1, 100) == HAL_OK && c == '$') {
-    data[0] = c;
-    int i = 1;
-    while (1) {
-      if (HAL_UART_Receive(huart, data + i, 1, 10) == HAL_OK) {
-        if (data[i] == '\r' || data[i + 1] == '\n') {
-          data[i] = '\r';
-          data[i + 1] = '\n';
-          data[i + 2] = '\0';
-          break;
-        } else {
-          ++i;
-        }
-      }
+  if (HAL_UART_Receive(huart, &c, 1, 100) != HAL_OK || c != '$') return;
+  data[0] = '$';
+  uint8_t i = 1;
+  while (1) {
+    if (HAL_UART_Receive(huart, data + i, 1, 10) != HAL_OK) continue;
+    if (data[i] == '\n' && data[i - 1] == '\r') {
+      data[i + 1] = '\0';
+      return;
     }
+    ++i;
   }
+}
+
+void MyDelay() {
+  for (volatile uint8_t i = 0; i < 8; ++i) __NOP();
 }
 
 int main(void) {
@@ -54,6 +55,7 @@ int main(void) {
       .SDA_Port = GPIOB,
       .SDA_Pin = GPIO_PIN_13,
       .timeout = 400,
+      .I2C_Delay = MyDelay,
   };
   I2C_Software_Handle_Setup(&i2c_handle);
   HAL_Delay(100);
@@ -88,11 +90,22 @@ int main(void) {
   uint8_t NMEA0183_Data[83];
   for (uint32_t i = 0; 1; ++i) {
     Receive_NMEA0183_Data(&huart, NMEA0183_Data);
+    if (NMEA0183_Data[0] == '\0') continue;
     enum minmea_sentence_id id = minmea_sentence_id((const char *)NMEA0183_Data, false);
-    if (id != MINMEA_SENTENCE_RMC) continue;
+    if (id != MINMEA_SENTENCE_RMC) {
+      if (id != MINMEA_INVALID) {
+        logger.Clear(&logger);
+        logger.PrintFormat(&logger, "Others:%d\t\n%s", id, NMEA0183_Data);
+      }
+      goto next;
+    }
     struct minmea_sentence_rmc frame;
-    if (!minmea_parse_rmc(&frame, (const char *)NMEA0183_Data)) continue;
-    if (!frame.valid) continue;
+    if (!minmea_parse_rmc(&frame, (const char *)NMEA0183_Data)) goto next;
+    if (!frame.valid) {
+      logger.Clear(&logger);
+      logger.PrintFormat(&logger, "Invalid\t\n%s", NMEA0183_Data);
+      goto next;
+    };
     // --- 解析经纬度 ---
     // minmea_tocoord 自动处理度分秒到十进制度的转换
     float lat = minmea_tocoord(&frame.latitude);
@@ -106,7 +119,12 @@ int main(void) {
     struct tm time;
     minmea_getdatetime(&time, &frame.date, &frame.time);
     // 显示日期时间 (UTC)
+    logger.Line++;
     logger.PrintFormat(&logger, "%d-%d-%d", time.tm_year % 100, time.tm_mon + 1, time.tm_mday);
+    logger.Line++;
     logger.PrintFormat(&logger, "%d:%d:%d UTC", time.tm_hour, time.tm_min, time.tm_sec);
+    HAL_Delay(1000);
+  next:
+    memset(NMEA0183_Data, 0, sizeof(NMEA0183_Data));
   }
 }
