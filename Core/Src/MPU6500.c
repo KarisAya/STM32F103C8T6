@@ -159,6 +159,17 @@ void MPU6500_UpdateAHRS(MPU6500 *self, double dt) {
 #define GYRO_Y_TEMP_K 0.00f  // Y轴陀螺仪斜率，需要测试获得
 #define GYRO_Z_TEMP_K 0.00f  // Z轴陀螺仪斜率，需要测试获得
 
+  if (dt > 2.0) {
+    self->vAHRS.w = 1.0;
+    self->vAHRS.x = 0.0;
+    self->vAHRS.y = 0.0;
+    self->vAHRS.z = 0.0;
+    self->vAHRS.integralFBx = 0.0;
+    self->vAHRS.integralFBy = 0.0;
+    self->vAHRS.integralFBz = 0.0;
+    return;
+  }
+
   uint8_t mem = 0x3B, data[14];
   self->i2c->MemRead(self->i2c, &mem, 1, data, 14);
   double w = self->vAHRS.w, x = self->vAHRS.x, y = self->vAHRS.y, z = self->vAHRS.z;
