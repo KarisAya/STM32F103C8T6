@@ -51,6 +51,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ./Core/Src/MPU6500.c
     ./Core/Src/minmea.c
     ./Core/Src/MotorDrive.c
+    ./Core/Src/DISP7SEG.c
     
 )
 
