@@ -17,7 +17,7 @@ typedef struct MotorDrive {
   void (*brake)(struct MotorDrive *self);
 } MotorDrive;
 
-MotorDrive MPU6500_Init(PinType IN1, PinType IN2, PinType PWM);
+MotorDrive MotorDrive_Init(PinType IN1, PinType IN2, PinType PWM);
 
 #ifdef __cplusplus
 }

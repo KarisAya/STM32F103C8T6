@@ -19,7 +19,7 @@ static void MotorDrive_Brake(MotorDrive *self) {
   HAL_GPIO_WritePin(self->IN1.Port, self->IN1.Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(self->IN2.Port, self->IN2.Pin, GPIO_PIN_SET);
 }
-MotorDrive MPU6500_Init(PinType IN1, PinType IN2, PinType PWM) {
+MotorDrive MotorDrive_Init(PinType IN1, PinType IN2, PinType PWM) {
   return (MotorDrive){
       .IN1 = IN1,
       .IN2 = IN2,

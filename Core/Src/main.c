@@ -1,8 +1,9 @@
 #include "main.h"
 
 #include "I2C.h"
+#include "MotorDrive.h"
 #include "SSD1306.h"
-#include "TB6612FNG.h"
+
 static inline void MX_GPIO_Init(void) {
 }
 int main(void) {
@@ -23,6 +24,21 @@ int main(void) {
   logger.FullScreen(&logger);
   logger.Clear(&logger);
   /* 创建 logger 实例 */
-  for (uint32_t i = 0; 1; ++i) {
+  PinType SpeedPin = (PinType){GPIOA, GPIO_PIN_7};
+  PinType BrakePin = (PinType){GPIOA, GPIO_PIN_6};
+  MotorDrive motor = MotorDrive_Init((PinType){GPIOB, GPIO_PIN_0}, (PinType){GPIOB, GPIO_PIN_1}, SpeedPin);
+  /* 初始化电机驱动 */
+  TIM_HandleTypeDef htim1 = TIM_HANDLE_SETUP(1);
+
+  // for (uint32_t i = 0; 1; ++i) {
+  while (1) {
+    if (HAL_GPIO_ReadPin(BrakePin.Port, BrakePin.Pin) == GPIO_PIN_SET) {
+      logger.Line = 0, logger.Column = 0;
+      logger.PrintFormat(&logger, "Brake\t");
+      motor.brake(&motor);
+    } else {
+      logger.Line = 0, logger.Column = 0;
+      logger.PrintFormat(&logger, "%s\nSpeed:%d\t");
+    }
   }
 }
