@@ -13,7 +13,7 @@ void Error_Handler(void) {
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
   __HAL_RCC_GPIOC_CLK_ENABLE();
-  PIN_TYPE ErrorLED = {GPIOC, GPIO_PIN_13};
+  PinType ErrorLED = {GPIOC, GPIO_PIN_13};
   OUTPUT_PP_PIN_Init(ErrorLED, GPIO_NOPULL);
   HAL_GPIO_WritePin(ErrorLED.Port, ErrorLED.Pin, GPIO_PIN_SET);
   while (1) {
@@ -65,7 +65,7 @@ void MyInit(void) {
   SystemClock_Config();
 }
 
-void OUTPUT_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
+void OUTPUT_PP_PIN_Init(PinType Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin.Pin,
       .Mode = GPIO_MODE_OUTPUT_PP,
@@ -75,7 +75,7 @@ void OUTPUT_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void AF_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
+void AF_PP_PIN_Init(PinType Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin.Pin,
       .Mode = GPIO_MODE_AF_PP,
@@ -85,7 +85,7 @@ void AF_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void INPUT_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
+void INPUT_PIN_Init(PinType Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin.Pin,
       .Mode = GPIO_MODE_INPUT,
@@ -95,7 +95,7 @@ void INPUT_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void OUTPUT_OD_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
+void OUTPUT_OD_PIN_Init(PinType Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin.Pin,
       .Mode = GPIO_MODE_OUTPUT_OD,
@@ -105,7 +105,7 @@ void OUTPUT_OD_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void AF_OD_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
+void AF_OD_PIN_Init(PinType Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
       .Pin = Pin.Pin,
       .Mode = GPIO_MODE_AF_OD,

@@ -8,9 +8,9 @@ extern "C" {
 #include "main.h"  // IWYU pragma: keep
 
 typedef struct {
-  PIN_TYPE IN1;
-  PIN_TYPE IN2;
-  PIN_TYPE PWM;
+  PinType IN1;
+  PinType IN2;
+  PinType PWM;
 } TB6612FNG;
 
 #ifdef __cplusplus

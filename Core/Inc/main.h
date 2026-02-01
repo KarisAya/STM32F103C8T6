@@ -16,17 +16,17 @@ void MyInit(void);
 typedef struct {
   GPIO_TypeDef *Port;
   uint32_t Pin;
-} PIN_TYPE;
+} PinType;
 
-void INPUT_PIN_Init(PIN_TYPE Pin, uint32_t Pull);
+void INPUT_PIN_Init(PinType Pin, uint32_t Pull);
 
-void OUTPUT_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull);
+void OUTPUT_PP_PIN_Init(PinType Pin, uint32_t Pull);
 
-void AF_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull);
+void AF_PP_PIN_Init(PinType Pin, uint32_t Pull);
 
-void OUTPUT_OD_PIN_Init(PIN_TYPE Pin, uint32_t Pull);
+void OUTPUT_OD_PIN_Init(PinType Pin, uint32_t Pull);
 
-void AF_OD_PIN_Init(PIN_TYPE Pin, uint32_t Pull);
+void AF_OD_PIN_Init(PinType Pin, uint32_t Pull);
 
 /// 启用硬件 I2C 总线端口的初始化
 #define I2C_HANDLE_SETUP(X)                               \
