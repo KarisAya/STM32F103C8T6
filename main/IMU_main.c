@@ -4,8 +4,6 @@
 #include "main.h"
 
 static inline void MX_GPIO_Init(void) {
-  __HAL_RCC_GPIOB_CLK_ENABLE();
-  INPUT_PIN_Init(GPIOB, GPIO_PIN_1, GPIO_NOPULL);
 }
 int main(void) {
   MyInit();
@@ -13,10 +11,8 @@ int main(void) {
   I2C_HandleTypeDef hi2c = I2C_HANDLE_SETUP(2);
   I2C_Hardware_Handle i2c_handle = {
       .hi2c = &hi2c,
-      .SCL_Port = GPIOB,
-      .SCL_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6,
-      .SDA_Port = GPIOB,
-      .SDA_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7,
+      .SCL = (PinType){GPIOB, hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6},
+      .SDA = (PinType){GPIOB, hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7},
       .timeout = 400,
   };
   I2C_Hardware_Handle_Setup(&i2c_handle);

@@ -5,8 +5,6 @@
 #include "main.h"
 #include "minmea.h"
 static inline void MX_GPIO_Init(void) {
-  __HAL_RCC_GPIOB_CLK_ENABLE();
-  INPUT_PIN_Init(GPIOB, GPIO_PIN_1, GPIO_NOPULL);
 }
 
 void Receive_NMEA0183_Data(UART_HandleTypeDef *huart, uint8_t *data) {
@@ -28,16 +26,16 @@ int main(void) {
   MyInit();
   MX_GPIO_Init();
   static UART_HandleTypeDef huart = UART_HANDLE_SETUP(2, 9600);
-  AF_PP_PIN_Init(GPIOA, huart.Instance == USART1 ? GPIO_PIN_9 : GPIO_PIN_2, GPIO_NOPULL);   // TX (复用推挽输出)
-  INPUT_PIN_Init(GPIOA, huart.Instance == USART1 ? GPIO_PIN_10 : GPIO_PIN_3, GPIO_NOPULL);  // RX (浮空输入)
+  AF_PP_PIN_Init((PinType){GPIOA, huart.Instance == USART1 ? GPIO_PIN_9 : GPIO_PIN_2},
+                 GPIO_NOPULL);  // TX (复用推挽输出)
+  INPUT_PIN_Init((PinType){GPIOA, huart.Instance == USART1 ? GPIO_PIN_9 : GPIO_PIN_2},
+                 GPIO_NOPULL);  // RX (复用推挽输出/浮空输入)
   ASSERT(HAL_UART_Init(&huart) == HAL_OK);
   static I2C_HandleTypeDef hi2c = I2C_HANDLE_SETUP(2);
   I2C_Hardware_Handle i2c_handle = {
       .hi2c = &hi2c,
-      .SCL_Port = GPIOB,
-      .SCL_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6,
-      .SDA_Port = GPIOB,
-      .SDA_Pin = hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7,
+      .SCL = (PinType){GPIOB, hi2c.Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6},
+      .SDA = (PinType){GPIOB, hi2c.Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7},
       .timeout = 400,
   };
   I2C_Hardware_Handle_Setup(&i2c_handle);
