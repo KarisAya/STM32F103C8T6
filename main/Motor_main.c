@@ -73,7 +73,7 @@ int main(void) {
     __HAL_TIM_SET_COUNTER(&encoder_handle, 100);
   } /* 初始化编码器引脚 */
   PinType BrakePin = {GPIOA, GPIO_PIN_7};
-  INPUT_PIN_Init(BrakePin, GPIO_PULLDOWN);
+  INPUT_PIN_Init(BrakePin, GPIO_PULLUP);
   // for (uint32_t i = 0; 1; ++i) {
   int16_t speed = 0;
   while (1) {
