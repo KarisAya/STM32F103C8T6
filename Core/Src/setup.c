@@ -13,20 +13,21 @@ void Error_Handler(void) {
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
   __HAL_RCC_GPIOC_CLK_ENABLE();
-  OUTPUT_PP_PIN_Init(GPIOC, GPIO_PIN_13, GPIO_NOPULL);
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+  PIN_TYPE ErrorLED = {GPIOC, GPIO_PIN_13};
+  OUTPUT_PP_PIN_Init(ErrorLED, GPIO_NOPULL);
+  HAL_GPIO_WritePin(ErrorLED.Port, ErrorLED.Pin, GPIO_PIN_SET);
   while (1) {
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    HAL_GPIO_TogglePin(ErrorLED.Port, ErrorLED.Pin);
     Loop_Delay(1000);
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    HAL_GPIO_TogglePin(ErrorLED.Port, ErrorLED.Pin);
     Loop_Delay(500);
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    HAL_GPIO_TogglePin(ErrorLED.Port, ErrorLED.Pin);
     Loop_Delay(250);
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    HAL_GPIO_TogglePin(ErrorLED.Port, ErrorLED.Pin);
     Loop_Delay(250);
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    HAL_GPIO_TogglePin(ErrorLED.Port, ErrorLED.Pin);
     Loop_Delay(250);
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    HAL_GPIO_TogglePin(ErrorLED.Port, ErrorLED.Pin);
     Loop_Delay(1000);
   }
   /* USER CODE END Error_Handler_Debug */
@@ -64,54 +65,54 @@ void MyInit(void) {
   SystemClock_Config();
 }
 
-void OUTPUT_PP_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
+void OUTPUT_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
-      .Pin = Pin,
+      .Pin = Pin.Pin,
       .Mode = GPIO_MODE_OUTPUT_PP,
       .Pull = Pull,
       .Speed = GPIO_SPEED_FREQ_LOW,
   };
-  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+  HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void AF_PP_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
+void AF_PP_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
-      .Pin = Pin,
+      .Pin = Pin.Pin,
       .Mode = GPIO_MODE_AF_PP,
       .Pull = Pull,
       .Speed = GPIO_SPEED_FREQ_HIGH,
   };
-  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+  HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void INPUT_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
+void INPUT_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
-      .Pin = Pin,
+      .Pin = Pin.Pin,
       .Mode = GPIO_MODE_INPUT,
       .Pull = Pull,
       .Speed = GPIO_SPEED_FREQ_LOW,
   };
-  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+  HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void OUTPUT_OD_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
+void OUTPUT_OD_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
-      .Pin = Pin,
+      .Pin = Pin.Pin,
       .Mode = GPIO_MODE_OUTPUT_OD,
       .Pull = Pull,
       .Speed = GPIO_SPEED_FREQ_HIGH,
   };
-  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+  HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
-void AF_OD_PIN_Init(GPIO_TypeDef *GPIOx, uint32_t Pin, uint32_t Pull) {
+void AF_OD_PIN_Init(PIN_TYPE Pin, uint32_t Pull) {
   GPIO_InitTypeDef GPIO_InitStruct = {
-      .Pin = Pin,
+      .Pin = Pin.Pin,
       .Mode = GPIO_MODE_AF_OD,
       .Pull = Pull,
       .Speed = GPIO_SPEED_FREQ_HIGH,
   };
-  HAL_GPIO_Init(GPIOx, &GPIO_InitStruct);
+  HAL_GPIO_Init(Pin.Port, &GPIO_InitStruct);
 }
 
 #ifdef USE_FULL_ASSERT

@@ -47,10 +47,8 @@ typedef struct I2C_Device {
 } I2C_Device;
 
 typedef struct I2C_Software_Handle {
-  GPIO_TypeDef *SCL_Port;
-  uint16_t SCL_Pin;
-  GPIO_TypeDef *SDA_Port;
-  uint16_t SDA_Pin;
+  PIN_TYPE SCL;
+  PIN_TYPE SDA;
   uint32_t timeout;  ///< 超时时间
   /// 从机地址模式： 7:7位寻址, 10:10位寻址
   uint8_t ADDR_MODE;
@@ -64,10 +62,8 @@ I2C_Device I2C_Software_Init(I2C_Software_Handle *handle);
 
 typedef struct I2C_Hardware_Handle {
   I2C_HandleTypeDef *hi2c;
-  GPIO_TypeDef *SCL_Port;
-  uint16_t SCL_Pin;
-  GPIO_TypeDef *SDA_Port;
-  uint16_t SDA_Pin;
+  PIN_TYPE SCL;
+  PIN_TYPE SDA;
   uint32_t timeout;  ///< 超时时间
 } I2C_Hardware_Handle;
 
