@@ -4,6 +4,8 @@
 #include "SSD1306.h"
 #include "main.h"
 #include "minmea.h"
+
+
 static inline void MX_GPIO_Init(void) {
 }
 
@@ -28,7 +30,7 @@ int main(void) {
   static UART_HandleTypeDef huart = UART_HANDLE_SETUP(2, 9600);
   AF_PP_PIN_Init((PinType){GPIOA, huart.Instance == USART1 ? GPIO_PIN_9 : GPIO_PIN_2},
                  GPIO_NOPULL);  // TX (复用推挽输出)
-  INPUT_PIN_Init((PinType){GPIOA, huart.Instance == USART1 ? GPIO_PIN_9 : GPIO_PIN_2},
+  INPUT_PIN_Init((PinType){GPIOA, huart.Instance == USART1 ? GPIO_PIN_10 : GPIO_PIN_3},
                  GPIO_NOPULL);  // RX (复用推挽输出/浮空输入)
   ASSERT(HAL_UART_Init(&huart) == HAL_OK);
   static I2C_HandleTypeDef hi2c = I2C_HANDLE_SETUP(2);
