@@ -1,7 +1,6 @@
 #ifndef __I2C_H
 #define __I2C_H
 
-#include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif

@@ -47,12 +47,12 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ./Core/Src/setup.c
     ./Core/Src/I2C.c
+    ./Core/Src/SPI.c
     ./Core/Src/SSD1306.c
     ./Core/Src/MPU6500.c
     ./Core/Src/minmea.c
     ./Core/Src/MotorDrive.c
     ./Core/Src/DISP7SEG.c
-    
 )
 
 # Add include paths

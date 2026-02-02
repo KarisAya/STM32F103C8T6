@@ -1,7 +1,6 @@
 #ifndef __DISP7SEG_H
 #define __DISP7SEG_H
 
-#include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif

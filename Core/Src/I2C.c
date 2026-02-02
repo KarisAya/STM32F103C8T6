@@ -11,10 +11,6 @@
 
 #include "I2C.h"
 
-#include <stdint.h>
-
-#include "main.h"
-
 #define ACK GPIO_PIN_RESET
 #define NACK GPIO_PIN_SET
 
