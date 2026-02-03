@@ -46,6 +46,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ./Core/Src/setup.c
+    ./Core/Src/MYDEBUG.c
     ./Core/Src/I2C.c
     ./Core/Src/SPI.c
     ./Core/Src/SSD1306.c
