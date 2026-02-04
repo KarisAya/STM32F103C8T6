@@ -5,12 +5,14 @@
 #include "main.h"
 #include "minmea.h"
 
-static I2C_HandleTypeDef *hi2c;
-static UART_HandleTypeDef *huart;
+static I2C_HandleTypeDef *hi2c2;
+static UART_HandleTypeDef *huart2;
 
 static inline void MX_GPIO_Init(void) {
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_I2C2_CLK_ENABLE();
+  __HAL_RCC_USART2_CLK_ENABLE();
 }
 
 void Receive_NMEA0183_Data(UART_HandleTypeDef *huart, uint8_t *data) {
@@ -31,13 +33,15 @@ void Receive_NMEA0183_Data(UART_HandleTypeDef *huart, uint8_t *data) {
 int main(void) {
   MyInit();
   MX_GPIO_Init();
-  I2C_HandleTypeDef hi2c2 = {0};
-  hi2c = &hi2c2;
-  I2C_HANDLE_SETUP(hi2c, 2);
+  I2C_HandleTypeDef hi2c = {0};
+  hi2c.Instance = I2C2;
+  hi2c.Init.ClockSpeed = 400000;
+  hi2c2 = &hi2c;
+  I2C_HANDLE_SETUP(hi2c2);
   I2C_Hardware_Handle i2c_handle = {
-      .hi2c = hi2c,
-      .SCL = (PinType){GPIOB, hi2c->Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6},
-      .SDA = (PinType){GPIOB, hi2c->Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7},
+      .hi2c = hi2c2,
+      .SCL = (PinType){GPIOB, hi2c2->Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6},
+      .SDA = (PinType){GPIOB, hi2c2->Instance == I2C2 ? GPIO_PIN_11 : GPIO_PIN_7},
       .timeout = 400,
   };
   I2C_Hardware_Handle_Setup(&i2c_handle);
@@ -46,12 +50,14 @@ int main(void) {
   SSD1306 logger = SSD1306_Init(&SSD1306_i2c);
   logger.Clear(&logger);
   logger.PrintFormat(&logger, "UTC+8");
-  UART_HandleTypeDef huart2 = {0};
-  huart = &huart2;
-  UART_HANDLE_SETUP(huart, 2, 9600);
-  AF_PP_PIN_Init((PinType){GPIOA, huart->Instance == USART1 ? GPIO_PIN_9 : GPIO_PIN_2},
+  UART_HandleTypeDef huart = {0};
+  huart.Instance = USART2;
+  huart.Init.BaudRate = 9600;
+  huart2 = &huart;
+  UART_HANDLE_SETUP(huart2);
+  AF_PP_PIN_Init((PinType){GPIOA, huart2->Instance == USART1 ? GPIO_PIN_9 : GPIO_PIN_2},
                  GPIO_NOPULL);  // TX (复用推挽输出)
-  INPUT_PIN_Init((PinType){GPIOA, huart->Instance == USART1 ? GPIO_PIN_10 : GPIO_PIN_3},
+  INPUT_PIN_Init((PinType){GPIOA, huart2->Instance == USART1 ? GPIO_PIN_10 : GPIO_PIN_3},
                  GPIO_NOPULL);  // RX (复用推挽输出/浮空输入)
   // --- 主循环 ---
 
@@ -62,7 +68,7 @@ int main(void) {
   while (1) {
     // logger.Line = 0, logger.Column = 0;
     // logger.PrintFormat(&logger, "loop:%d", i);
-    Receive_NMEA0183_Data(huart, NMEA0183_Data);
+    Receive_NMEA0183_Data(huart2, NMEA0183_Data);
     if (NMEA0183_Data[0] == '\0') continue;
     if (minmea_sentence_id((const char *)NMEA0183_Data, false) != MINMEA_SENTENCE_RMC) goto next;
     struct minmea_sentence_rmc frame;

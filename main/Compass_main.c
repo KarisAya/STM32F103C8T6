@@ -16,8 +16,10 @@ int main(void) {
   MX_GPIO_Init();
   HAL_Delay(100);
   I2C_HandleTypeDef hi2c2 = {0};
+  hi2c2.Instance = I2C2;
+  hi2c2.Init.ClockSpeed = 400000;
   hi2c = &hi2c2;
-  I2C_HANDLE_SETUP(hi2c, 2);
+  I2C_HANDLE_SETUP(hi2c);
   I2C_Hardware_Handle i2c_handle = {
       .hi2c = hi2c,
       .SCL = (PinType){GPIOB, hi2c->Instance == I2C2 ? GPIO_PIN_10 : GPIO_PIN_6},
