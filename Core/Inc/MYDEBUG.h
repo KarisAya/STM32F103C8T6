@@ -9,7 +9,7 @@ extern "C" {
 
 #include "main.h"  // IWYU pragma: keep
 
-void UartSTDIOInit();
+void UartSTDIOInit(USART_TypeDef *Instance);
 
 #ifdef __cplusplus
 }
