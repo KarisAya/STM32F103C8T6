@@ -9,11 +9,11 @@ void UartSTDIOInit(USART_TypeDef *Instance) {
   __HAL_RCC_GPIOA_CLK_ENABLE();
   PinType TX, RX;
   if (Instance == USART1) {
-    __HAL_RCC_USART1_IS_CLK_ENABLED();
+    __HAL_RCC_USART1_CLK_ENABLE();
     TX = (PinType){GPIOA, GPIO_PIN_9};
     RX = (PinType){GPIOA, GPIO_PIN_10};
   } else {
-    __HAL_RCC_USART2_IS_CLK_ENABLED();
+    __HAL_RCC_USART2_CLK_ENABLE();
     TX = (PinType){GPIOA, GPIO_PIN_2};
     RX = (PinType){GPIOA, GPIO_PIN_3};
   }

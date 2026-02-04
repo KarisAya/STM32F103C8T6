@@ -2,9 +2,6 @@
 
 #include "I2C.h"
 #include "SSD1306.h"
-#include "stm32f1xx_hal_adc.h"
-#include "stm32f1xx_hal_adc_ex.h"
-
 // #include "MYDEBUG.h"
 
 static I2C_HandleTypeDef *hi2c2;
@@ -65,6 +62,6 @@ int main(void) {
   HAL_ADC_Start_DMA(hadc1, (uint32_t *)adc_vals, 2);
   for (uint32_t i = 0; 1; ++i) {
     logger.Line = 0, logger.Column = 0;
-    logger.PrintFormat(&logger, "LOOP - %d\t\nCH8: %d\t\nCH9\t: %d", i, adc_vals[0], adc_vals[1]);
+    logger.PrintFormat(&logger, "LOOP - %d\t\nCH8: %d\t\nCH9: %d\t", i, adc_vals[0], adc_vals[1]);
   }
 }
