@@ -101,11 +101,6 @@ void AF_OD_PIN_Init(PinType Pin, uint32_t Pull);
     ASSERT(HAL_TIM_PWM_Start(HANDLE, TIM_CHANNEL_##X) == HAL_OK);                   \
   } while (0)
 
-/// 配置 TIM ADC 句柄
-#define TIM_ADC_HANDLE_SETUP(HANDLE, X) \
-  do {                                  \
-  } while (0)
-
 #define ASSERT(conditon)              \
   do {                                \
     if (!(conditon)) Error_Handler(); \
