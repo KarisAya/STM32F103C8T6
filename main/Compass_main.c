@@ -1,11 +1,7 @@
-#include "main.h"
-
-#include <stdint.h>
-
 #include "I2C.h"
 #include "MPU6500.h"
 #include "SSD1306.h"
-#include "stm32f1xx_hal.h"
+#include "main.h"
 
 static I2C_HandleTypeDef *hi2c;
 static TIM_HandleTypeDef *htim_pwm;
